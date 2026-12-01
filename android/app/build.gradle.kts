@@ -45,18 +45,29 @@ android {
         versionName = flutter.versionName
     }
 
+    // 签名配置可选：未配置 UPLOAD_KEY / KEY_PROPERTY 时构建未签名 APK，
+    // 避免 keystoreProperties 为空导致 `null cannot be cast to non-null type kotlin.String`。
+    val hasReleaseKeystore = keystoreProperties.containsKey("keyAlias") &&
+            keystoreProperties.containsKey("keyPassword") &&
+            keystoreProperties.containsKey("storeFile") &&
+            keystoreProperties.containsKey("storePassword")
+
     signingConfigs {
-        create("release") {
-            keyAlias = keystoreProperties["keyAlias"] as String
-            keyPassword = keystoreProperties["keyPassword"] as String
-            storeFile = keystoreProperties["storeFile"]?.let { file(it) }
-            storePassword = keystoreProperties["storePassword"] as String
+        if (hasReleaseKeystore) {
+            create("release") {
+                keyAlias = keystoreProperties["keyAlias"] as String
+                keyPassword = keystoreProperties["keyPassword"] as String
+                storeFile = keystoreProperties["storeFile"]?.let { file(it) }
+                storePassword = keystoreProperties["storePassword"] as String
+            }
         }
     }
 
     buildTypes {
         release  {
-            signingConfig = signingConfigs.getByName("release")
+            if (signingConfigs.findByName("release") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

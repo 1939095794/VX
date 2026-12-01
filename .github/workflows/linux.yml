@@ -126,6 +126,7 @@ jobs:
           --targets deb
 
       - name: Upload debug symbols (Linux x64 DEB)
+        continue-on-error: true
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: flutter pub run sentry_dart_plugin
@@ -206,6 +207,7 @@ jobs:
           --build-dart-define=RPM=true --targets rpm
 
       - name: Upload debug symbols (Linux x64 RPM)
+        continue-on-error: true
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: flutter pub run sentry_dart_plugin

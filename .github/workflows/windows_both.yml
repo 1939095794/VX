@@ -146,6 +146,7 @@ jobs:
         run: flutter build windows --dart-define=LOG_KEY=$env:LOG_KEY --release --split-debug-info=symbols
 
       - name: Upload debug symbols (Windows installer)
+        continue-on-error: true
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: flutter pub run sentry_dart_plugin
@@ -193,6 +194,7 @@ jobs:
           dart run msix:create --store --windows-build-args "  --split-debug-info=symbols --dart-define=STORE=true --dart-define=LOG_KEY=$env:LOG_KEY" -n store
 
       - name: Upload debug symbols (Windows Store)
+        continue-on-error: true
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: flutter pub run sentry_dart_plugin

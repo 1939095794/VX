@@ -54,6 +54,11 @@
 
 > 无签名凭据时，能稳定产出的是未签名可编译包（Android APK、Windows exe、`flutter build` 产物）；iOS IPA、Store 上架、公证签名包需补齐上述凭据。
 
+**无可选密钥时的容错（已修改）**
+- Android 签名：`android/app/build.gradle.kts` 已把 release 签名配置改为可选；`android_apk.yml` / `android_release.yml` 检测到 `UPLOAD_KEY`/`KEY_PROPERTY` 缺失时跳过密钥写入，构建**未签名 APK** 而非报 `null cannot be cast to kotlin.String`。
+- Sentry 调试符号上传：所有活跃的 `Upload debug symbols` 步骤已加 `continue-on-error: true`；未配 `SENTRY_AUTH_TOKEN` 时跳过上传（401 不再让整个构建失败）。若你有 Sentry 账号并配上 token，上传会正常工作。
+- 因此只配 `PAT_TOKEN` + `LOG_KEY` 两个 Secret，Android APK 与 Windows exe 就能编译完成。
+
 ## 四、已知限制
 
 - 本机未安装 Flutter/Dart SDK，无法在本地做编译验证；代码改动经过静态检查（残留引用、括号平衡、patch 试应用）但未经真机/模拟器编译。

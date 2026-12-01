@@ -1,8 +1,26 @@
 diff --git a/.github/workflows/android_apk.yml b/.github/workflows/android_apk.yml
-index 2d76c53..881262f 100644
+index 2d76c53..dc10af3 100644
 --- a/.github/workflows/android_apk.yml
 +++ b/.github/workflows/android_apk.yml
-@@ -129,5 +129,5 @@ jobs:
+@@ -79,8 +79,15 @@ jobs:
+           UPLOAD_KEY: ${{ secrets.UPLOAD_KEY }}
+           KEY_PROPERTY: ${{ secrets.KEY_PROPERTY }}
+         run: |
+-          echo "$UPLOAD_KEY" | base64 --decode > android/upload-keystore.jks
+-          echo "$KEY_PROPERTY" | base64 --decode > android/key.properties
++          # 未配置签名密钥时构建未签名 APK（build.gradle.kts 会跳过 release 签名）
++          if [ -n "$UPLOAD_KEY" ] && [ -n "$KEY_PROPERTY" ]; then
++            echo "$UPLOAD_KEY" | base64 --decode > android/upload-keystore.jks
++            echo "$KEY_PROPERTY" | base64 --decode > android/key.properties
++            echo "签名密钥已写入，将构建签名 APK"
++          else
++            echo "UPLOAD_KEY / KEY_PROPERTY 未配置，将构建未签名 APK"
++            rm -f android/key.properties android/upload-keystore.jks
++          fi
+ 
+       - name: Set version
+         id: get_version
+@@ -129,5 +136,5 @@ jobs:
              releases/vx-arm64-v8a.apk \
              releases/vx-arm64-v8a.apk.zip \
              releases/vx-universal.apk.zip \
@@ -10,10 +28,28 @@ index 2d76c53..881262f 100644
 +            --repo ${{ github.repository }} \
              --clobber
 diff --git a/.github/workflows/android_release.yml b/.github/workflows/android_release.yml
-index 1dc120b..3d1a0eb 100644
+index 1dc120b..537c061 100644
 --- a/.github/workflows/android_release.yml
 +++ b/.github/workflows/android_release.yml
-@@ -129,6 +129,6 @@ jobs:
+@@ -79,8 +79,15 @@ jobs:
+           UPLOAD_KEY: ${{ secrets.UPLOAD_KEY }}
+           KEY_PROPERTY: ${{ secrets.KEY_PROPERTY }}
+         run: |
+-          echo "$UPLOAD_KEY" | base64 --decode > android/upload-keystore.jks
+-          echo "$KEY_PROPERTY" | base64 --decode > android/key.properties
++          # 未配置签名密钥时构建未签名 APK（build.gradle.kts 会跳过 release 签名）
++          if [ -n "$UPLOAD_KEY" ] && [ -n "$KEY_PROPERTY" ]; then
++            echo "$UPLOAD_KEY" | base64 --decode > android/upload-keystore.jks
++            echo "$KEY_PROPERTY" | base64 --decode > android/key.properties
++            echo "签名密钥已写入，将构建签名 APK"
++          else
++            echo "UPLOAD_KEY / KEY_PROPERTY 未配置，将构建未签名 APK"
++            rm -f android/key.properties android/upload-keystore.jks
++          fi
+ 
+       - name: Set version
+         id: get_version
+@@ -129,6 +136,6 @@ jobs:
              releases/vx-arm64-v8a.apk \
              releases/vx-arm64-v8a.apk.zip \
              releases/vx-universal.apk.zip \
@@ -22,10 +58,18 @@ index 1dc120b..3d1a0eb 100644
              --clobber
  
 diff --git a/.github/workflows/linux.yml b/.github/workflows/linux.yml
-index 7744d27..2dca61e 100644
+index 7744d27..dc1ff42 100644
 --- a/.github/workflows/linux.yml
 +++ b/.github/workflows/linux.yml
-@@ -142,7 +142,7 @@ jobs:
+@@ -126,6 +126,7 @@ jobs:
+           --targets deb
+ 
+       - name: Upload debug symbols (Linux x64 DEB)
++        continue-on-error: true
+         env:
+           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+         run: flutter pub run sentry_dart_plugin
+@@ -142,7 +143,7 @@ jobs:
            VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
            gh release upload v$VERSION_NAME \
              dist/vx-x64.deb \
@@ -34,7 +78,15 @@ index 7744d27..2dca61e 100644
              --clobber
  
        - name: Checkout code
-@@ -222,7 +222,7 @@ jobs:
+@@ -206,6 +207,7 @@ jobs:
+           --build-dart-define=RPM=true --targets rpm
+ 
+       - name: Upload debug symbols (Linux x64 RPM)
++        continue-on-error: true
+         env:
+           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+         run: flutter pub run sentry_dart_plugin
+@@ -222,7 +224,7 @@ jobs:
            VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
            gh release upload v$VERSION_NAME \
              dist/vx-x64.rpm \
@@ -43,7 +95,7 @@ index 7744d27..2dca61e 100644
              --clobber
  
  
-@@ -375,7 +375,7 @@ jobs:
+@@ -375,7 +377,7 @@ jobs:
            VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
            gh release upload v$VERSION_NAME \
              dist/vx-arm64.deb \
@@ -52,7 +104,7 @@ index 7744d27..2dca61e 100644
              --clobber
  
        - name: Checkout code
-@@ -454,7 +454,7 @@ jobs:
+@@ -454,7 +456,7 @@ jobs:
            VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
            gh release upload v$VERSION_NAME \
              dist/vx-arm64.rpm \
@@ -61,7 +113,7 @@ index 7744d27..2dca61e 100644
              --clobber
  
      # steps:
-@@ -602,7 +602,7 @@ jobs:
+@@ -602,7 +604,7 @@ jobs:
      #       VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
      #       gh release upload v$VERSION_NAME \
      #         dist-arm64/vx-arm64.rpm \
@@ -70,7 +122,7 @@ index 7744d27..2dca61e 100644
      #         --clobber
  
      #   - name: Upload rp, to R2
-@@ -671,7 +671,7 @@ jobs:
+@@ -671,7 +673,7 @@ jobs:
      #       VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
      #       gh release upload v$VERSION_NAME \
      #         dist-arm64/vx-arm64.deb \
@@ -91,10 +143,18 @@ index f272372..1a48256 100644
 +            --repo ${{ github.repository }} \
              --clobber
 diff --git a/.github/workflows/windows_both.yml b/.github/workflows/windows_both.yml
-index 5f858c1..bffe30a 100644
+index 5f858c1..50d7c13 100644
 --- a/.github/workflows/windows_both.yml
 +++ b/.github/workflows/windows_both.yml
-@@ -166,7 +166,7 @@ jobs:
+@@ -146,6 +146,7 @@ jobs:
+         run: flutter build windows --dart-define=LOG_KEY=$env:LOG_KEY --release --split-debug-info=symbols
+ 
+       - name: Upload debug symbols (Windows installer)
++        continue-on-error: true
+         env:
+           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+         run: flutter pub run sentry_dart_plugin
+@@ -166,7 +167,7 @@ jobs:
          run: |
            gh release upload ${{ steps.get_version.outputs.version }} \
              inno/Output/VXInstaller.exe \
@@ -103,7 +163,15 @@ index 5f858c1..bffe30a 100644
              --clobber
  
        - uses: microsoft/setup-msstore-cli@v1
-@@ -353,7 +353,7 @@ jobs:
+@@ -193,6 +194,7 @@ jobs:
+           dart run msix:create --store --windows-build-args "  --split-debug-info=symbols --dart-define=STORE=true --dart-define=LOG_KEY=$env:LOG_KEY" -n store
+ 
+       - name: Upload debug symbols (Windows Store)
++        continue-on-error: true
+         env:
+           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+         run: flutter pub run sentry_dart_plugin
+@@ -353,7 +355,7 @@ jobs:
    #       run: |
    #         gh release upload ${{ steps.get_version.outputs.version }} \
    #           inno/Output/VXInstaller-arm64.exe \
@@ -113,10 +181,18 @@ index 5f858c1..bffe30a 100644
  
    #     - uses: microsoft/setup-msstore-cli@v1
 diff --git a/.github/workflows/windows_exe.yml b/.github/workflows/windows_exe.yml
-index f58e090..672e728 100644
+index f58e090..1a2673d 100644
 --- a/.github/workflows/windows_exe.yml
 +++ b/.github/workflows/windows_exe.yml
-@@ -160,7 +160,7 @@ jobs:
+@@ -140,6 +140,7 @@ jobs:
+         run: flutter build windows --dart-define=LOG_KEY=$env:LOG_KEY --release --split-debug-info=symbols
+ 
+       - name: Upload debug symbols (Windows installer)
++        continue-on-error: true
+         env:
+           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+         run: flutter pub run sentry_dart_plugin
+@@ -160,7 +161,7 @@ jobs:
          run: |
            gh release upload ${{ steps.get_version.outputs.version }} \
              inno/Output/VXInstaller.exe \
@@ -125,7 +201,7 @@ index f58e090..672e728 100644
              --clobber
  
    # build-windows-arm64:
-@@ -316,7 +316,7 @@ jobs:
+@@ -316,7 +317,7 @@ jobs:
    #       run: |
    #         gh release upload ${{ steps.get_version.outputs.version }} \
    #           inno/Output/VXInstaller-arm64.exe \
@@ -134,6 +210,124 @@ index f58e090..672e728 100644
    #           --clobber
  
    #     - uses: microsoft/setup-msstore-cli@v1
+diff --git a/FORK-README.md b/FORK-README.md
+new file mode 100644
+index 0000000..80ce4e1
+--- /dev/null
++++ b/FORK-README.md
+@@ -0,0 +1,72 @@
++# VX 无广告定制版（fork of 5VNetwork/VX）
++
++本仓库是 [5VNetwork/VX](https://github.com/5VNetwork/VX) 的 fork，在原项目基础上做了三类定制，并配置了上游自动同步 + 全平台自动构建。
++
++## 一、已完成的定制
++
++### 1. 移除广告与 Pro 付费墙（全平台通用）
++- 删除所有横幅广告 `BannerAdWidget`、广告页 `PromotionPage`、广告包 `ads`（含 pubspec 依赖与资产）。
++- 删除购买弹窗、升级 Pro 按钮、恢复购买、激活码、Pro 徽章等全部推广入口及 `pro_promotion` / `pro_icon` / `iap` 组件。
++- 产品层门控统一放开：`user.isProUser`、`user.lifetimePro`、`AuthState.proUser`、`BackupSerevice.canUpload` 恒为 `true`。
++- 注意：账号登录体系保留；云端（Supabase）备份按钮仍只对已登录用户显示，属正常行为。
++
++### 2. 新增 WebDAV 备份
++入口：设置 → 通用 → **WebDAV 备份**。
++- 填写 WebDAV 服务地址、账号、密码（凭据存入 `FlutterSecureStorage`），可点"测试连接"。
++- **上传备份**：调用原有 `BackupSerevice.saveLocalBackup`（VACUUM 导出独立 sqlite）后 PUT 到 WebDAV。
++- **恢复备份**：从列表选择备份 → GET 到本地临时文件 → 复用原有 `restoreFromLocalBackup` 恢复。
++- 新增文件：`lib/utils/webdav_client.dart`（HTTP Basic Auth，PUT/GET/PROPFIND）、`lib/app/settings/general/webdav.dart`（页面 UI）。
++
++### 3. Fork 构建迁移
++- 12 个构建 workflow 的发布目标由硬编码的 `${{ github.repository_owner }}/vx` 改为 `${{ github.repository }}`，确保产物发布到本仓库而非上游。
++
++## 二、自动同步机制（`.github/workflows/sync-upstream.yml`）
++
++每天北京时间 08:00（也可手动 `workflow_dispatch` 触发）检查上游 `main`：
++
++1. 比对 `.github/synced-upstream-sha` 与上游最新提交，无更新则跳过。
++2. 从**干净的上游代码**重建分支，用 `git apply --3way` 重放定制补丁
++   `.github/patches/vx-customizations.patch`（含去广告、WebDAV、构建迁移全部改动）。
++3. 恢复同步工作流自身与元数据文件，写入新基线 SHA，强制推送到本仓库 `main`。
++4. 触发 `repository_dispatch`（`trigger-vx-release`）驱动 12 个构建 workflow。
++5. 冲突时自动开 Issue 告警，不会静默失败。
++
++> 维护提示：以后若在本仓库继续改定制代码，需同步更新 `.github/patches/vx-customizations.patch`，否则下次同步会丢失新改动。生成方式见文末。
++
++## 三、构建需要的 Secrets（在仓库 Settings → Secrets and variables → Actions 配置）
++
++上游构建依赖大量私有凭据。fork 默认没有这些 secrets，未配置的 workflow 会失败。已知清单：
++
++**基础/核心（几乎所有平台构建都需要）**
++- `PAT_TOKEN`：一个有 repo 权限的 GitHub Personal Access Token，用于克隆私有依赖 `tm-plugin`、`flutter_common` 及下载 `vx-core` 核心二进制（`-R 5VNetwork/vx-core` 的 release）。
++- `LOG_KEY`：构建期 dart-define。
++
++**核心二进制依赖**：`tm-plugin` / `flutter_common` 为同级仓库依赖，`vx-core` 的 release 提供 `x.aar` / `x.dll` / `x.so` 等原生库。若上游这些依赖可公开拉取，可把 `PAT_TOKEN` 换成 `GITHUB_TOKEN`；若私有则必须提供 PAT。
++
++**可选平台签名/发布（不需要对应平台则可不配，其 workflow 会失败但不影响其他平台）**
++- Android 上架：`FASTLANE_PLAY_STORE`、`KEY_PROPERTY`、`UPLOAD_KEY`
++- iOS：`APPLE_ID`、`FASTLANE_IOS_KEY`、`FASTLANE_IOS_KEY_ID`、`MATCH_FILE_GITHUB_URL`、`MATCH_PASSWORD`、`KEYCHAIN_PASSWORD`、`BUILD_CERTIFICATE_BASE`、`CERTIFICATE_PRIVATE_KEY`、`DMG_PROVISION_PROFILE`、`DMG_SE_PROVISION_PROFILE`
++- App Store Connect / TestFlight：`APP_STORE_CONNECT_ISSUER_ID`、`APP_STORE_CONNECT_KEY_IDENTIFIER`、`APP_STORE_CONNECT_PRIVATE_KEY`
++- macOS 公证/Sparkle：`NOTARYTOOL_PASSWORD`、`SPARKLE_PRIVATE_KEY`
++- Microsoft Store：`TENANT_ID`、`CLIENT_ID`、`CLIENT_SECRET`、`SELLER_ID`
++- Sentry：`SENTRY_AUTH_TOKEN`
++- Cloudflare/R2：`CLOUDFLARE_TOKEN`、 aggregates `P`/`R`/`SI`/`CN_DIRECT_APPS_KEY` 等分发变量
++
++> 无签名凭据时，能稳定产出的是未签名可编译包（Android APK、Windows exe、`flutter build` 产物）；iOS IPA、Store 上架、公证签名包需补齐上述凭据。
++
++**无可选密钥时的容错（已修改）**
++- Android 签名：`android/app/build.gradle.kts` 已把 release 签名配置改为可选；`android_apk.yml` / `android_release.yml` 检测到 `UPLOAD_KEY`/`KEY_PROPERTY` 缺失时跳过密钥写入，构建**未签名 APK** 而非报 `null cannot be cast to kotlin.String`。
++- Sentry 调试符号上传：所有活跃的 `Upload debug symbols` 步骤已加 `continue-on-error: true`；未配 `SENTRY_AUTH_TOKEN` 时跳过上传（401 不再让整个构建失败）。若你有 Sentry 账号并配上 token，上传会正常工作。
++- 因此只配 `PAT_TOKEN` + `LOG_KEY` 两个 Secret，Android APK 与 Windows exe 就能编译完成。
++
++## 四、已知限制
++
++- 本机未安装 Flutter/Dart SDK，无法在本地做编译验证；代码改动经过静态检查（残留引用、括号平衡、patch 试应用）但未经真机/模拟器编译。
++- 上游依赖 `download.5vnetwork.com` 的字体/GeoIP/wintun 等资源，网络不通时相关步骤会失败。
++
++## 五、常用命令
++
++```bash
++# 重新生成本仓库相对基线的定制补丁（在含原始上游 commit 的克隆中）
++git diff <upstream-base-sha> HEAD --binary > .github/patches/vx-customizations.patch
++```
+diff --git a/android/app/build.gradle.kts b/android/app/build.gradle.kts
+index c5d3a58..d890e76 100644
+--- a/android/app/build.gradle.kts
++++ b/android/app/build.gradle.kts
+@@ -45,18 +45,29 @@ android {
+         versionName = flutter.versionName
+     }
+ 
++    // 签名配置可选：未配置 UPLOAD_KEY / KEY_PROPERTY 时构建未签名 APK，
++    // 避免 keystoreProperties 为空导致 `null cannot be cast to non-null type kotlin.String`。
++    val hasReleaseKeystore = keystoreProperties.containsKey("keyAlias") &&
++            keystoreProperties.containsKey("keyPassword") &&
++            keystoreProperties.containsKey("storeFile") &&
++            keystoreProperties.containsKey("storePassword")
++
+     signingConfigs {
+-        create("release") {
+-            keyAlias = keystoreProperties["keyAlias"] as String
+-            keyPassword = keystoreProperties["keyPassword"] as String
+-            storeFile = keystoreProperties["storeFile"]?.let { file(it) }
+-            storePassword = keystoreProperties["storePassword"] as String
++        if (hasReleaseKeystore) {
++            create("release") {
++                keyAlias = keystoreProperties["keyAlias"] as String
++                keyPassword = keystoreProperties["keyPassword"] as String
++                storeFile = keystoreProperties["storeFile"]?.let { file(it) }
++                storePassword = keystoreProperties["storePassword"] as String
++            }
+         }
+     }
+ 
+     buildTypes {
+         release  {
+-            signingConfig = signingConfigs.getByName("release")
++            if (signingConfigs.findByName("release") != null) {
++                signingConfig = signingConfigs.getByName("release")
++            }
+         }
+     }
+ 
 diff --git a/lib/app/control.dart b/lib/app/control.dart
 index 10f4f56..60e86c7 100644
 --- a/lib/app/control.dart
