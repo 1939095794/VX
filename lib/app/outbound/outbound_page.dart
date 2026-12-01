@@ -17,7 +17,6 @@ import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
 
-import 'package:ads/ad.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/gestures.dart';
@@ -410,10 +409,6 @@ class OutboundTableState extends State<OutboundTable> {
                                             }
 
                                             final handlers = r.$2;
-                                            final showAd = !context
-                                                .watch<AuthBloc>()
-                                                .state
-                                                .proUser;
                                             if (viewMode ==
                                                 OutboundViewMode.grid) {
                                               // Grid View
@@ -503,7 +498,6 @@ class OutboundTableState extends State<OutboundTable> {
                                                       ),
                                                     ),
                                                   ),
-                                                  if (showAd) const Ads(),
                                                   const SliverToBoxAdapter(
                                                     child: SizedBox(height: 70),
                                                   ),
@@ -596,7 +590,6 @@ class OutboundTableState extends State<OutboundTable> {
                                                   const SliverToBoxAdapter(
                                                     child: SizedBox(height: 10),
                                                   ),
-                                                  if (showAd) const Ads(),
                                                   const SliverToBoxAdapter(
                                                     child: SizedBox(height: 70),
                                                   ),
