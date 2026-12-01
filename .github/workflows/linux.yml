@@ -141,7 +141,10 @@ jobs:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
         run: |
           VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
-          gh release upload v$VERSION_NAME \
+          TAG='v$VERSION_NAME'
+          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
+          gh release upload "$TAG" \
             dist/vx-x64.deb \
             --repo ${{ github.repository }} \
             --clobber
@@ -222,7 +225,10 @@ jobs:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
         run: |
           VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
-          gh release upload v$VERSION_NAME \
+          TAG='v$VERSION_NAME'
+          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
+          gh release upload "$TAG" \
             dist/vx-x64.rpm \
             --repo ${{ github.repository }} \
             --clobber
@@ -375,7 +381,10 @@ jobs:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
         run: |
           VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
-          gh release upload v$VERSION_NAME \
+          TAG='v$VERSION_NAME'
+          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
+          gh release upload "$TAG" \
             dist/vx-arm64.deb \
             --repo ${{ github.repository }} \
             --clobber
@@ -454,7 +463,10 @@ jobs:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
         run: |
           VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
-          gh release upload v$VERSION_NAME \
+          TAG='v$VERSION_NAME'
+          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
+          gh release upload "$TAG" \
             dist/vx-arm64.rpm \
             --repo ${{ github.repository }} \
             --clobber

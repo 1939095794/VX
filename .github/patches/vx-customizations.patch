@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/android_apk.yml b/.github/workflows/android_apk.yml
-index 2d76c53..dc10af3 100644
+index 2d76c53..5b43d94 100644
 --- a/.github/workflows/android_apk.yml
 +++ b/.github/workflows/android_apk.yml
 @@ -79,8 +79,15 @@ jobs:
@@ -20,7 +20,15 @@ index 2d76c53..dc10af3 100644
  
        - name: Set version
          id: get_version
-@@ -129,5 +136,5 @@ jobs:
+@@ -125,9 +132,12 @@ jobs:
+         env:
+           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+         run: |
+-          gh release upload v${{ steps.get_version.outputs.version }} \
++          TAG='v${{ steps.get_version.outputs.version }}'
++          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
++            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
++          gh release upload "$TAG" \
              releases/vx-arm64-v8a.apk \
              releases/vx-arm64-v8a.apk.zip \
              releases/vx-universal.apk.zip \
@@ -28,7 +36,7 @@ index 2d76c53..dc10af3 100644
 +            --repo ${{ github.repository }} \
              --clobber
 diff --git a/.github/workflows/android_release.yml b/.github/workflows/android_release.yml
-index 1dc120b..537c061 100644
+index 1dc120b..9442443 100644
 --- a/.github/workflows/android_release.yml
 +++ b/.github/workflows/android_release.yml
 @@ -79,8 +79,15 @@ jobs:
@@ -49,7 +57,15 @@ index 1dc120b..537c061 100644
  
        - name: Set version
          id: get_version
-@@ -129,6 +136,6 @@ jobs:
+@@ -125,10 +132,13 @@ jobs:
+         env:
+           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+         run: |
+-          gh release upload v${{ steps.get_version.outputs.version }} \
++          TAG='v${{ steps.get_version.outputs.version }}'
++          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
++            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
++          gh release upload "$TAG" \
              releases/vx-arm64-v8a.apk \
              releases/vx-arm64-v8a.apk.zip \
              releases/vx-universal.apk.zip \
@@ -58,7 +74,7 @@ index 1dc120b..537c061 100644
              --clobber
  
 diff --git a/.github/workflows/linux.yml b/.github/workflows/linux.yml
-index 7744d27..dc1ff42 100644
+index 7744d27..d68168e 100644
 --- a/.github/workflows/linux.yml
 +++ b/.github/workflows/linux.yml
 @@ -126,6 +126,7 @@ jobs:
@@ -69,16 +85,22 @@ index 7744d27..dc1ff42 100644
          env:
            SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
          run: flutter pub run sentry_dart_plugin
-@@ -142,7 +143,7 @@ jobs:
+@@ -140,9 +141,12 @@ jobs:
+           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+         run: |
            VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
-           gh release upload v$VERSION_NAME \
+-          gh release upload v$VERSION_NAME \
++          TAG='v$VERSION_NAME'
++          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
++            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
++          gh release upload "$TAG" \
              dist/vx-x64.deb \
 -            --repo ${{ github.repository_owner }}/vx \
 +            --repo ${{ github.repository }} \
              --clobber
  
        - name: Checkout code
-@@ -206,6 +207,7 @@ jobs:
+@@ -206,6 +210,7 @@ jobs:
            --build-dart-define=RPM=true --targets rpm
  
        - name: Upload debug symbols (Linux x64 RPM)
@@ -86,34 +108,52 @@ index 7744d27..dc1ff42 100644
          env:
            SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
          run: flutter pub run sentry_dart_plugin
-@@ -222,7 +224,7 @@ jobs:
+@@ -220,9 +225,12 @@ jobs:
+           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+         run: |
            VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
-           gh release upload v$VERSION_NAME \
+-          gh release upload v$VERSION_NAME \
++          TAG='v$VERSION_NAME'
++          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
++            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
++          gh release upload "$TAG" \
              dist/vx-x64.rpm \
 -            --repo ${{ github.repository_owner }}/vx \
 +            --repo ${{ github.repository }} \
              --clobber
  
  
-@@ -375,7 +377,7 @@ jobs:
+@@ -373,9 +381,12 @@ jobs:
+           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+         run: |
            VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
-           gh release upload v$VERSION_NAME \
+-          gh release upload v$VERSION_NAME \
++          TAG='v$VERSION_NAME'
++          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
++            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
++          gh release upload "$TAG" \
              dist/vx-arm64.deb \
 -            --repo ${{ github.repository_owner }}/vx \
 +            --repo ${{ github.repository }} \
              --clobber
  
        - name: Checkout code
-@@ -454,7 +456,7 @@ jobs:
+@@ -452,9 +463,12 @@ jobs:
+           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+         run: |
            VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
-           gh release upload v$VERSION_NAME \
+-          gh release upload v$VERSION_NAME \
++          TAG='v$VERSION_NAME'
++          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
++            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
++          gh release upload "$TAG" \
              dist/vx-arm64.rpm \
 -            --repo ${{ github.repository_owner }}/vx \
 +            --repo ${{ github.repository }} \
              --clobber
  
      # steps:
-@@ -602,7 +604,7 @@ jobs:
+@@ -602,7 +616,7 @@ jobs:
      #       VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
      #       gh release upload v$VERSION_NAME \
      #         dist-arm64/vx-arm64.rpm \
@@ -122,7 +162,7 @@ index 7744d27..dc1ff42 100644
      #         --clobber
  
      #   - name: Upload rp, to R2
-@@ -671,7 +673,7 @@ jobs:
+@@ -671,7 +685,7 @@ jobs:
      #       VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
      #       gh release upload v$VERSION_NAME \
      #         dist-arm64/vx-arm64.deb \
@@ -132,18 +172,24 @@ index 7744d27..dc1ff42 100644
  
      #   - name: Upload deb to R2
 diff --git a/.github/workflows/mac_dmg.yml b/.github/workflows/mac_dmg.yml
-index f272372..1a48256 100644
+index f272372..1902d60 100644
 --- a/.github/workflows/mac_dmg.yml
 +++ b/.github/workflows/mac_dmg.yml
-@@ -202,5 +202,5 @@ jobs:
+@@ -200,7 +200,10 @@ jobs:
+         env:
+           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
          run: |
-           gh release upload ${{ steps.get_version.outputs.version }} \
+-          gh release upload ${{ steps.get_version.outputs.version }} \
++          TAG='${{ steps.get_version.outputs.version }}'
++          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
++            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
++          gh release upload "$TAG" \
              releases/VX.dmg releases/appcast.xml \
 -            --repo ${{ github.repository_owner }}/vx \
 +            --repo ${{ github.repository }} \
              --clobber
 diff --git a/.github/workflows/windows_both.yml b/.github/workflows/windows_both.yml
-index 5f858c1..50d7c13 100644
+index 5f858c1..086e229 100644
 --- a/.github/workflows/windows_both.yml
 +++ b/.github/workflows/windows_both.yml
 @@ -146,6 +146,7 @@ jobs:
@@ -154,16 +200,22 @@ index 5f858c1..50d7c13 100644
          env:
            SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
          run: flutter pub run sentry_dart_plugin
-@@ -166,7 +167,7 @@ jobs:
+@@ -164,9 +165,12 @@ jobs:
+           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+         shell: bash
          run: |
-           gh release upload ${{ steps.get_version.outputs.version }} \
+-          gh release upload ${{ steps.get_version.outputs.version }} \
++          TAG='${{ steps.get_version.outputs.version }}'
++          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
++            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
++          gh release upload "$TAG" \
              inno/Output/VXInstaller.exe \
 -            --repo ${{ github.repository_owner }}/vx \
 +            --repo ${{ github.repository }} \
              --clobber
  
        - uses: microsoft/setup-msstore-cli@v1
-@@ -193,6 +194,7 @@ jobs:
+@@ -193,6 +197,7 @@ jobs:
            dart run msix:create --store --windows-build-args "  --split-debug-info=symbols --dart-define=STORE=true --dart-define=LOG_KEY=$env:LOG_KEY" -n store
  
        - name: Upload debug symbols (Windows Store)
@@ -171,7 +223,7 @@ index 5f858c1..50d7c13 100644
          env:
            SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
          run: flutter pub run sentry_dart_plugin
-@@ -353,7 +355,7 @@ jobs:
+@@ -353,7 +358,7 @@ jobs:
    #       run: |
    #         gh release upload ${{ steps.get_version.outputs.version }} \
    #           inno/Output/VXInstaller-arm64.exe \
@@ -181,7 +233,7 @@ index 5f858c1..50d7c13 100644
  
    #     - uses: microsoft/setup-msstore-cli@v1
 diff --git a/.github/workflows/windows_exe.yml b/.github/workflows/windows_exe.yml
-index f58e090..1a2673d 100644
+index f58e090..11abff9 100644
 --- a/.github/workflows/windows_exe.yml
 +++ b/.github/workflows/windows_exe.yml
 @@ -140,6 +140,7 @@ jobs:
@@ -192,16 +244,22 @@ index f58e090..1a2673d 100644
          env:
            SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
          run: flutter pub run sentry_dart_plugin
-@@ -160,7 +161,7 @@ jobs:
+@@ -158,9 +159,12 @@ jobs:
+           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+         shell: bash
          run: |
-           gh release upload ${{ steps.get_version.outputs.version }} \
+-          gh release upload ${{ steps.get_version.outputs.version }} \
++          TAG='${{ steps.get_version.outputs.version }}'
++          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
++            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
++          gh release upload "$TAG" \
              inno/Output/VXInstaller.exe \
 -            --repo ${{ github.repository_owner }}/vx \
 +            --repo ${{ github.repository }} \
              --clobber
  
    # build-windows-arm64:
-@@ -316,7 +317,7 @@ jobs:
+@@ -316,7 +320,7 @@ jobs:
    #       run: |
    #         gh release upload ${{ steps.get_version.outputs.version }} \
    #           inno/Output/VXInstaller-arm64.exe \

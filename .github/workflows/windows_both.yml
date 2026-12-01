@@ -165,7 +165,10 @@ jobs:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
         shell: bash
         run: |
-          gh release upload ${{ steps.get_version.outputs.version }} \
+          TAG='${{ steps.get_version.outputs.version }}'
+          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
+          gh release upload "$TAG" \
             inno/Output/VXInstaller.exe \
             --repo ${{ github.repository }} \
             --clobber

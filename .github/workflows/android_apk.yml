@@ -132,7 +132,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
         run: |
-          gh release upload v${{ steps.get_version.outputs.version }} \
+          TAG='v${{ steps.get_version.outputs.version }}'
+          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
+          gh release upload "$TAG" \
             releases/vx-arm64-v8a.apk \
             releases/vx-arm64-v8a.apk.zip \
             releases/vx-universal.apk.zip \
