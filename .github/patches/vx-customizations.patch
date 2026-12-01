@@ -1,0 +1,3633 @@
+diff --git a/.github/workflows/android_apk.yml b/.github/workflows/android_apk.yml
+index 2d76c53..881262f 100644
+--- a/.github/workflows/android_apk.yml
++++ b/.github/workflows/android_apk.yml
+@@ -129,5 +129,5 @@ jobs:
+             releases/vx-arm64-v8a.apk \
+             releases/vx-arm64-v8a.apk.zip \
+             releases/vx-universal.apk.zip \
+-            --repo ${{ github.repository_owner }}/vx \
++            --repo ${{ github.repository }} \
+             --clobber
+diff --git a/.github/workflows/android_release.yml b/.github/workflows/android_release.yml
+index 1dc120b..3d1a0eb 100644
+--- a/.github/workflows/android_release.yml
++++ b/.github/workflows/android_release.yml
+@@ -129,6 +129,6 @@ jobs:
+             releases/vx-arm64-v8a.apk \
+             releases/vx-arm64-v8a.apk.zip \
+             releases/vx-universal.apk.zip \
+-            --repo ${{ github.repository_owner }}/vx \
++            --repo ${{ github.repository }} \
+             --clobber
+ 
+diff --git a/.github/workflows/linux.yml b/.github/workflows/linux.yml
+index 7744d27..2dca61e 100644
+--- a/.github/workflows/linux.yml
++++ b/.github/workflows/linux.yml
+@@ -142,7 +142,7 @@ jobs:
+           VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
+           gh release upload v$VERSION_NAME \
+             dist/vx-x64.deb \
+-            --repo ${{ github.repository_owner }}/vx \
++            --repo ${{ github.repository }} \
+             --clobber
+ 
+       - name: Checkout code
+@@ -222,7 +222,7 @@ jobs:
+           VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
+           gh release upload v$VERSION_NAME \
+             dist/vx-x64.rpm \
+-            --repo ${{ github.repository_owner }}/vx \
++            --repo ${{ github.repository }} \
+             --clobber
+ 
+ 
+@@ -375,7 +375,7 @@ jobs:
+           VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
+           gh release upload v$VERSION_NAME \
+             dist/vx-arm64.deb \
+-            --repo ${{ github.repository_owner }}/vx \
++            --repo ${{ github.repository }} \
+             --clobber
+ 
+       - name: Checkout code
+@@ -454,7 +454,7 @@ jobs:
+           VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
+           gh release upload v$VERSION_NAME \
+             dist/vx-arm64.rpm \
+-            --repo ${{ github.repository_owner }}/vx \
++            --repo ${{ github.repository }} \
+             --clobber
+ 
+     # steps:
+@@ -602,7 +602,7 @@ jobs:
+     #       VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
+     #       gh release upload v$VERSION_NAME \
+     #         dist-arm64/vx-arm64.rpm \
+-    #         --repo ${{ github.repository_owner }}/vx \
++    #         --repo ${{ github.repository }} \
+     #         --clobber
+ 
+     #   - name: Upload rp, to R2
+@@ -671,7 +671,7 @@ jobs:
+     #       VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
+     #       gh release upload v$VERSION_NAME \
+     #         dist-arm64/vx-arm64.deb \
+-    #         --repo ${{ github.repository_owner }}/vx \
++    #         --repo ${{ github.repository }} \
+     #         --clobber
+ 
+     #   - name: Upload deb to R2
+diff --git a/.github/workflows/mac_dmg.yml b/.github/workflows/mac_dmg.yml
+index f272372..1a48256 100644
+--- a/.github/workflows/mac_dmg.yml
++++ b/.github/workflows/mac_dmg.yml
+@@ -202,5 +202,5 @@ jobs:
+         run: |
+           gh release upload ${{ steps.get_version.outputs.version }} \
+             releases/VX.dmg releases/appcast.xml \
+-            --repo ${{ github.repository_owner }}/vx \
++            --repo ${{ github.repository }} \
+             --clobber
+diff --git a/.github/workflows/windows_both.yml b/.github/workflows/windows_both.yml
+index 5f858c1..bffe30a 100644
+--- a/.github/workflows/windows_both.yml
++++ b/.github/workflows/windows_both.yml
+@@ -166,7 +166,7 @@ jobs:
+         run: |
+           gh release upload ${{ steps.get_version.outputs.version }} \
+             inno/Output/VXInstaller.exe \
+-            --repo ${{ github.repository_owner }}/vx \
++            --repo ${{ github.repository }} \
+             --clobber
+ 
+       - uses: microsoft/setup-msstore-cli@v1
+@@ -353,7 +353,7 @@ jobs:
+   #       run: |
+   #         gh release upload ${{ steps.get_version.outputs.version }} \
+   #           inno/Output/VXInstaller-arm64.exe \
+-  #           --repo ${{ github.repository_owner }}/vx \
++  #           --repo ${{ github.repository }} \
+   #           --clobber
+ 
+   #     - uses: microsoft/setup-msstore-cli@v1
+diff --git a/.github/workflows/windows_exe.yml b/.github/workflows/windows_exe.yml
+index f58e090..672e728 100644
+--- a/.github/workflows/windows_exe.yml
++++ b/.github/workflows/windows_exe.yml
+@@ -160,7 +160,7 @@ jobs:
+         run: |
+           gh release upload ${{ steps.get_version.outputs.version }} \
+             inno/Output/VXInstaller.exe \
+-            --repo ${{ github.repository_owner }}/vx \
++            --repo ${{ github.repository }} \
+             --clobber
+ 
+   # build-windows-arm64:
+@@ -316,7 +316,7 @@ jobs:
+   #       run: |
+   #         gh release upload ${{ steps.get_version.outputs.version }} \
+   #           inno/Output/VXInstaller-arm64.exe \
+-  #           --repo ${{ github.repository_owner }}/vx \
++  #           --repo ${{ github.repository }} \
+   #           --clobber
+ 
+   #     - uses: microsoft/setup-msstore-cli@v1
+diff --git a/lib/app/control.dart b/lib/app/control.dart
+index 10f4f56..60e86c7 100644
+--- a/lib/app/control.dart
++++ b/lib/app/control.dart
+@@ -15,7 +15,6 @@
+ 
+ import 'dart:io';
+ 
+-import 'package:ads/ad.dart';
+ import 'package:flutter/material.dart';
+ import 'package:flutter_bloc/flutter_bloc.dart';
+ import 'package:gap/gap.dart';
+@@ -39,14 +38,12 @@ import 'package:tm/protos/vx/router/router.pbenum.dart';
+ import 'package:vx/app/outbound/outbounds_bloc.dart';
+ import 'package:vx/app/outbound/outbound_repo.dart';
+ import 'package:vx/app/blocs/proxy_selector/proxy_selector_bloc.dart';
+-import 'package:vx/auth/auth_bloc.dart';
+ import 'package:vx/common/common.dart';
+ import 'package:vx/data/database.dart';
+ import 'package:vx/main.dart';
+ import 'package:vx/app/routing/selector_widget.dart';
+ import 'package:vx/theme.dart';
+ import 'package:vx/widgets/info_widget.dart';
+-import 'package:vx/widgets/pro_promotion.dart';
+ 
+ enum ProxySelectorManualNodeSelectionMode {
+   single,
+@@ -114,14 +111,6 @@ class Control extends StatelessWidget {
+             icon: const Icon(Icons.help_outline_rounded),
+           ),
+         ),
+-        BlocBuilder<AuthBloc, AuthState>(
+-          builder: (context, state) {
+-            if (state.proUser) {
+-              return const SizedBox.shrink();
+-            }
+-            return const BannerAdWidget();
+-          },
+-        ),
+       ],
+     );
+   }
+diff --git a/lib/app/file_transfer/file_transfer_page.dart b/lib/app/file_transfer/file_transfer_page.dart
+index 40c8ff9..82d6513 100644
+--- a/lib/app/file_transfer/file_transfer_page.dart
++++ b/lib/app/file_transfer/file_transfer_page.dart
+@@ -34,8 +34,6 @@ import 'package:vx/utils/qr.dart';
+ import 'package:vx/utils/realm.dart';
+ import 'package:vx/utils/realm_url_crypto.dart';
+ import 'package:vx/widgets/form_dialog.dart';
+-import 'package:vx/widgets/pro_icon.dart';
+-import 'package:vx/widgets/pro_promotion.dart';
+ import 'package:vx/widgets/take_picture.dart';
+ import 'package:vx/widgets/text_divider.dart';
+ 
+@@ -279,11 +277,8 @@ class _ReceivePaneState extends State<_ReceivePane> {
+       builder: (context) => _RegenerateUrlDialog(currentUrl: current),
+     );
+     if (endpoint == null || !mounted) return;
++    // [ad-free fork] 所有用户视为 Pro，不再弹出购买推广。
+     final pro = context.read<AuthBloc>().state.proUser;
+-    if (endpoint.host == defaultRealmRendezvousHost && !pro) {
+-      showProPromotionDialog(context);
+-      return;
+-    }
+     setState(() => _regenerating = true);
+     try {
+       await context.read<FileTransferController>().regenerateShareUrl(
+@@ -684,10 +679,6 @@ class _RegenerateUrlDialogState extends State<_RegenerateUrlDialog> {
+       case _RealmServerChoice.public:
+         endpoint = const _RealmServerEndpoint(host: publicRealmRendezvousHost);
+       case _RealmServerChoice.pro:
+-        if (context.read<AuthBloc>().state.proUser != true) {
+-          showProPromotionDialog(context);
+-          return;
+-        }
+         endpoint = const _RealmServerEndpoint(host: defaultRealmRendezvousHost);
+       case _RealmServerChoice.custom:
+         endpoint = _parseRealmServerInput(_customController.text);
+@@ -695,11 +686,6 @@ class _RegenerateUrlDialogState extends State<_RegenerateUrlDialog> {
+           setState(() => _error = l10n.fileTransferInvalidRealmServer);
+           return;
+         }
+-        if (endpoint.host == defaultRealmRendezvousHost &&
+-            context.read<AuthBloc>().state.proUser != true) {
+-          showProPromotionDialog(context);
+-          return;
+-        }
+     }
+     Navigator.of(context).pop(endpoint);
+   }
+@@ -707,7 +693,6 @@ class _RegenerateUrlDialogState extends State<_RegenerateUrlDialog> {
+   @override
+   Widget build(BuildContext context) {
+     final l10n = AppLocalizations.of(context)!;
+-    final pro = context.watch<AuthBloc>().state.proUser;
+     return AlertDialog(
+       title: Text(l10n.fileTransferRegenerateUrlTitle),
+       content: Column(
+@@ -720,10 +705,6 @@ class _RegenerateUrlDialogState extends State<_RegenerateUrlDialog> {
+             groupValue: _choice,
+             onChanged: (value) {
+               if (value == null) return;
+-              if (value == _RealmServerChoice.pro && !pro) {
+-                showProPromotionDialog(context);
+-                return;
+-              }
+               setState(() {
+                 _choice = value;
+                 _error = null;
+@@ -739,9 +720,7 @@ class _RegenerateUrlDialogState extends State<_RegenerateUrlDialog> {
+                 ),
+                 RadioListTile<_RealmServerChoice>(
+                   contentPadding: EdgeInsets.zero,
+-                  title: AppendProIcon(
+-                    child: const Text(defaultRealmRendezvousHost),
+-                  ),
++                  title: const Text(defaultRealmRendezvousHost),
+                   value: _RealmServerChoice.pro,
+                 ),
+                 RadioListTile<_RealmServerChoice>(
+diff --git a/lib/app/home/home.dart b/lib/app/home/home.dart
+index 231a9bd..89e981a 100644
+--- a/lib/app/home/home.dart
++++ b/lib/app/home/home.dart
+@@ -17,7 +17,6 @@ import 'dart:async';
+ import 'dart:convert';
+ import 'dart:io';
+ import 'dart:math';
+-import 'package:ads/ad.dart';
+ import 'package:auto_size_text/auto_size_text.dart';
+ import 'package:fixnum/fixnum.dart';
+ import 'package:flutter/cupertino.dart';
+@@ -70,7 +69,6 @@ import 'package:vx/widgets/circular_progress_indicator.dart';
+ import 'package:vx/widgets/home_card.dart';
+ import 'package:tm/protos/app/api/api.pb.dart' as api_pb;
+ import 'package:tm/tm.dart';
+-import 'package:vx/widgets/pro_icon.dart';
+ 
+ part 'realtime_speed.dart';
+ part 'route.dart';
+diff --git a/lib/app/home/home_customize.dart b/lib/app/home/home_customize.dart
+index c8b4b93..bf18009 100644
+--- a/lib/app/home/home_customize.dart
++++ b/lib/app/home/home_customize.dart
+@@ -192,7 +192,6 @@ class CustomizableHomePage extends StatelessWidget {
+                           }
+                           return _getWidget(context, item.single, preset);
+                         }),
+-                        _columnEndBannerAd(context),
+                       ],
+                     ),
+                   ),
+@@ -205,20 +204,6 @@ class CustomizableHomePage extends StatelessWidget {
+   }
+ }
+ 
+-Widget _columnEndBannerAd(BuildContext context) {
+-  return Padding(
+-    padding: const EdgeInsets.only(top: 0),
+-    child: BlocBuilder<AuthBloc, AuthState>(
+-      builder: (context, state) {
+-        if (state.proUser) {
+-          return const SizedBox.shrink();
+-        }
+-        return const BannerAdWidget();
+-      },
+-    ),
+-  );
+-}
+-
+ Widget _getWidget(BuildContext context, String id, HomeLayoutPreset preset) {
+   if (id == HomeWidgetId.inbound.id && !desktopPlatforms) {
+     return const SizedBox.shrink();
+diff --git a/lib/app/home/home_edit.dart b/lib/app/home/home_edit.dart
+index 6d63405..6c8b449 100644
+--- a/lib/app/home/home_edit.dart
++++ b/lib/app/home/home_edit.dart
+@@ -70,9 +70,7 @@ class _HomeConfigEditorContent extends StatelessWidget {
+               ),
+               const SizedBox(width: 8),
+               ChoiceChip(
+-                label: AppendProIcon(
+-                  child: Text(l10n.homeEditCustomizableLayout),
+-                ),
++                label: Text(l10n.homeEditCustomizableLayout),
+                 selected: _useCustomizable,
+                 onSelected: (selected) {
+                   if (!selected) return;
+diff --git a/lib/app/home/home_standard.dart b/lib/app/home/home_standard.dart
+index 2c56c5b..95e88f7 100644
+--- a/lib/app/home/home_standard.dart
++++ b/lib/app/home/home_standard.dart
+@@ -51,17 +51,6 @@ class StandardHomePage extends StatelessWidget {
+                           ctx.watch<StartCloseCubit>().state.status ==
+                               XStatus.connected)
+                         _RealmServerCard(),
+-                      Padding(
+-                        padding: const EdgeInsets.only(bottom: 10),
+-                        child: BlocBuilder<AuthBloc, AuthState>(
+-                          builder: (context, state) {
+-                            if (state.proUser) {
+-                              return const SizedBox.shrink();
+-                            }
+-                            return const BannerAdWidget();
+-                          },
+-                        ),
+-                      ),
+                       const Gap(60),
+                     ],
+                   );
+@@ -98,19 +87,6 @@ class StandardHomePage extends StatelessWidget {
+                                     padding: EdgeInsets.only(bottom: 10),
+                                     child: _RealmServerCard(),
+                                   ),
+-                                BlocBuilder<AuthBloc, AuthState>(
+-                                  builder: (context, state) {
+-                                    if (state.proUser) {
+-                                      return const SizedBox.shrink();
+-                                    }
+-                                    return ConstrainedBox(
+-                                      constraints: BoxConstraints(
+-                                        maxHeight: c.maxHeight,
+-                                      ),
+-                                      child: const BannerAdWidget(),
+-                                    );
+-                                  },
+-                                ),
+                               ],
+                             ),
+                           );
+diff --git a/lib/app/outbound/add.dart b/lib/app/outbound/add.dart
+index f989320..a879dc5 100644
+--- a/lib/app/outbound/add.dart
++++ b/lib/app/outbound/add.dart
+@@ -39,8 +39,6 @@ import 'package:vx/app/layout_provider.dart';
+ import 'package:vx/main.dart';
+ import 'package:vx/utils/logger.dart';
+ import 'package:vx/widgets/form_dialog.dart';
+-import 'package:vx/widgets/pro_icon.dart';
+-import 'package:vx/widgets/pro_promotion.dart';
+ import 'package:vx/widgets/take_picture.dart';
+ import 'package:zxing2/qrcode.dart';
+ import 'package:provider/provider.dart';
+diff --git a/lib/app/outbound/outbound_page.dart b/lib/app/outbound/outbound_page.dart
+index 4203a55..b29fe7c 100644
+--- a/lib/app/outbound/outbound_page.dart
++++ b/lib/app/outbound/outbound_page.dart
+@@ -17,7 +17,6 @@ import 'dart:convert';
+ import 'dart:async';
+ import 'dart:io';
+ 
+-import 'package:ads/ad.dart';
+ import 'package:auto_size_text/auto_size_text.dart';
+ import 'package:flutter/cupertino.dart';
+ import 'package:flutter/gestures.dart';
+@@ -410,10 +409,6 @@ class OutboundTableState extends State<OutboundTable> {
+                                             }
+ 
+                                             final handlers = r.$2;
+-                                            final showAd = !context
+-                                                .watch<AuthBloc>()
+-                                                .state
+-                                                .proUser;
+                                             if (viewMode ==
+                                                 OutboundViewMode.grid) {
+                                               // Grid View
+@@ -503,7 +498,6 @@ class OutboundTableState extends State<OutboundTable> {
+                                                       ),
+                                                     ),
+                                                   ),
+-                                                  if (showAd) const Ads(),
+                                                   const SliverToBoxAdapter(
+                                                     child: SizedBox(height: 70),
+                                                   ),
+@@ -596,7 +590,6 @@ class OutboundTableState extends State<OutboundTable> {
+                                                   const SliverToBoxAdapter(
+                                                     child: SizedBox(height: 10),
+                                                   ),
+-                                                  if (showAd) const Ads(),
+                                                   const SliverToBoxAdapter(
+                                                     child: SizedBox(height: 70),
+                                                   ),
+diff --git a/lib/app/outbound/subscription_page.dart b/lib/app/outbound/subscription_page.dart
+index 6a6824c..59e399d 100644
+--- a/lib/app/outbound/subscription_page.dart
++++ b/lib/app/outbound/subscription_page.dart
+@@ -15,7 +15,6 @@
+ 
+ import 'dart:io';
+ 
+-import 'package:ads/ad.dart';
+ import 'package:auto_size_text/auto_size_text.dart';
+ import 'package:flutter/cupertino.dart';
+ import "package:flutter/material.dart";
+@@ -27,7 +26,6 @@ import 'package:vx/app/x_controller.dart';
+ import 'package:vx/pref_helper.dart';
+ import 'package:vx/utils/qr.dart';
+ import 'package:vx/app/outbound/add.dart';
+-import 'package:vx/auth/auth_bloc.dart';
+ import 'package:vx/l10n/app_localizations.dart';
+ import 'package:gap/gap.dart';
+ import 'package:go_router/go_router.dart';
+@@ -41,8 +39,6 @@ import 'package:vx/common/common.dart';
+ import 'package:vx/common/share_link_query_extra.dart';
+ import 'package:vx/data/database.dart';
+ import 'package:vx/utils/logger.dart';
+-import 'package:vx/widgets/pro_icon.dart';
+-import 'package:vx/widgets/pro_promotion.dart';
+ 
+ class SubscriptionPage extends StatefulWidget {
+   const SubscriptionPage({super.key});
+@@ -137,7 +133,6 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
+         if (!snap.hasData) {
+           return const SizedBox();
+         }
+-        final showAd = !ctx.watch<AuthBloc>().state.proUser;
+         snap.data!.sort((a, b) => a.placeOnTop ? -1 : 1);
+         return Material(
+           child: CustomScrollView(
+@@ -180,7 +175,6 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
+                   },
+                 ),
+               ),
+-              if (showAd) const Ads(),
+               const SliverToBoxAdapter(child: SizedBox(height: 80)),
+               // if (showAd)
+               //   SliverToBoxAdapter(
+diff --git a/lib/app/routing/mode_widget.dart b/lib/app/routing/mode_widget.dart
+index 77efc2d..e519469 100644
+--- a/lib/app/routing/mode_widget.dart
++++ b/lib/app/routing/mode_widget.dart
+@@ -47,8 +47,6 @@ import 'package:vx/utils/random.dart';
+ import 'package:vx/utils/ui.dart';
+ import 'package:vx/widgets/form_dialog.dart';
+ import 'package:vx/widgets/info_widget.dart';
+-import 'package:vx/widgets/pro_icon.dart';
+-import 'package:vx/widgets/pro_promotion.dart';
+ 
+ class ModeWidget extends StatefulWidget {
+   const ModeWidget({super.key, this.switchModeButton});
+diff --git a/lib/app/routing/routing_page.dart b/lib/app/routing/routing_page.dart
+index 6ffc9e4..6f2067c 100644
+--- a/lib/app/routing/routing_page.dart
++++ b/lib/app/routing/routing_page.dart
+@@ -114,14 +114,6 @@ class _RoutePageState extends State<RoutePage> with TickerProviderStateMixin {
+ 
+   @override
+   Widget build(BuildContext context) {
+-    // if (!context.watch<AuthBloc>().state.pro) {
+-    //   return Center(
+-    //       child: Padding(
+-    //     padding: const EdgeInsets.all(16.0),
+-    //     child: useStripe ? const ProPromotion() : const IAPPurchase(),
+-    //   ));
+-    // }
+-
+     final size = MediaQuery.of(context).size;
+     final switchModeButton = Align(
+       alignment: Alignment.centerRight,
+diff --git a/lib/app/server/server_page.dart b/lib/app/server/server_page.dart
+index 79c634c..d061aa0 100644
+--- a/lib/app/server/server_page.dart
++++ b/lib/app/server/server_page.dart
+@@ -15,7 +15,6 @@
+ 
+ import 'dart:async';
+ 
+-import 'package:ads/ad.dart';
+ import 'package:auto_size_text/auto_size_text.dart';
+ import 'package:flutter/cupertino.dart';
+ import 'package:flutter/material.dart';
+@@ -28,12 +27,10 @@ import 'package:vx/app/server/add_server.dart';
+ import 'package:vx/app/server/server_detail.dart';
+ import 'package:vx/app/server/server_status.dart';
+ import 'package:vx/app/server/ssh_keys_screen.dart';
+-import 'package:vx/auth/auth_bloc.dart';
+ import 'package:vx/common/common.dart';
+ import 'package:vx/data/database.dart';
+ import 'package:vx/data/database_provider.dart';
+ import 'package:vx/utils/logger.dart';
+-import 'package:vx/widgets/pro_promotion.dart';
+ import '../../main.dart';
+ import 'package:vx/l10n/app_localizations.dart';
+ import 'package:vector_graphics/vector_graphics.dart';
+@@ -261,7 +258,6 @@ class _ServersState extends State<Servers> {
+                       ),
+                     ),
+                     const SliverToBoxAdapter(child: SizedBox(height: 10)),
+-                    if (!context.watch<AuthBloc>().state.proUser) const Ads(),
+                     const SliverToBoxAdapter(child: SizedBox(height: 70)),
+                   ],
+                 );
+diff --git a/lib/app/server/ssh_keys_screen.dart b/lib/app/server/ssh_keys_screen.dart
+index fa97b3d..6a9b5af 100644
+--- a/lib/app/server/ssh_keys_screen.dart
++++ b/lib/app/server/ssh_keys_screen.dart
+@@ -16,7 +16,6 @@
+ import 'dart:async';
+ import 'dart:convert';
+ 
+-import 'package:ads/ad.dart';
+ import 'package:drift/drift.dart' hide Column;
+ import 'package:drift/native.dart';
+ import 'package:drift/remote.dart';
+@@ -27,7 +26,6 @@ import 'package:gap/gap.dart';
+ import 'package:provider/provider.dart';
+ import 'package:vx/app/layout_provider.dart';
+ import 'package:vx/app/server/add_ssh_key.dart';
+-import 'package:vx/auth/auth_bloc.dart';
+ import 'package:vx/data/database_provider.dart';
+ import 'package:vx/data/sync.dart';
+ import 'package:vx/l10n/app_localizations.dart';
+@@ -224,7 +222,6 @@ class _SshKeysState extends State<SshKeys> {
+                     ),
+                   ),
+                   const SliverToBoxAdapter(child: SizedBox(height: 10)),
+-                  if (!context.watch<AuthBloc>().state.proUser) const Ads(),
+                   const SliverToBoxAdapter(child: SizedBox(height: 70)),
+                 ],
+               ),
+diff --git a/lib/app/settings/account.dart b/lib/app/settings/account.dart
+index c82dbd6..d5702ba 100644
+--- a/lib/app/settings/account.dart
++++ b/lib/app/settings/account.dart
+@@ -13,7 +13,6 @@
+ // You should have received a copy of the GNU General Public License
+ // along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ 
+-import 'dart:convert';
+ import 'dart:io';
+ 
+ import 'package:auto_size_text/auto_size_text.dart';
+@@ -25,24 +24,18 @@ import 'package:vx/app/outbound/subscription_bloc.dart';
+ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+ import 'package:gap/gap.dart';
+ import 'package:mobile_scanner/mobile_scanner.dart';
+-import 'package:uuid/uuid.dart';
+ import 'package:vx/app/settings/privacy.dart';
+ import 'package:vx/auth/user.dart';
+ import 'package:vx/common/common.dart';
+-import 'package:vx/iap/pro.dart';
+ import 'package:vx/l10n/app_localizations.dart';
+-import 'package:intl/intl.dart';
+ import 'package:vx/auth/auth_bloc.dart';
+ import 'package:flutter_common/auth/auth_provider.dart';
+ import 'package:flutter_common/auth/sign_in_page.dart';
+ import 'package:vx/main.dart';
+-import 'package:vx/utils/activate.dart';
+ import 'package:vx/utils/logger.dart';
+ import 'package:vx/utils/qr.dart';
+ import 'package:vx/widgets/divider.dart';
+-import 'package:vx/widgets/pro_icon.dart';
+ import 'package:flutter/services.dart';
+-import 'package:vx/widgets/pro_promotion.dart';
+ import 'package:vx/widgets/take_picture.dart';
+ 
+ class AccountPage extends StatefulWidget {
+@@ -56,7 +49,6 @@ class AccountPage extends StatefulWidget {
+ class _AccountPageState extends State<AccountPage> {
+   DateTime? _lastRefreshTime;
+   static const Duration _refreshCooldown = Duration(seconds: 5);
+-  bool _isActivating = false;
+   bool get _canRefresh {
+     if (_lastRefreshTime == null) return true;
+     return DateTime.now().difference(_lastRefreshTime!) >= _refreshCooldown;
+@@ -70,43 +62,6 @@ class _AccountPageState extends State<AccountPage> {
+     }
+   }
+ 
+-  Future<void> _activate() async {
+-    setState(() {
+-      _isActivating = true;
+-    });
+-    final authBloc = context.read<AuthBloc>();
+-    try {
+-      final token = supabase.auth.currentSession?.accessToken;
+-      if (token == null) {
+-        throw 'No Token';
+-      }
+-      final storage = context.read<FlutterSecureStorage>();
+-      String? uniqueId = await storage.read(key: uniqueIdKey);
+-      if (uniqueId == null) {
+-        uniqueId = const Uuid().v4();
+-        await storage.write(key: uniqueIdKey, value: uniqueId);
+-      }
+-      final response = await supabase.functions.invoke(
+-        'licence',
+-        headers: {'Authorization': 'Bearer $token'},
+-        body: (await getConstDeviceInfo(uniqueId)).hash(),
+-      );
+-      if (response.status == 200) {
+-        await storage.write(key: 'licence', value: jsonEncode(response.data));
+-        logger.d('licence: ${response.data}');
+-        if (await validateLicence(Licence.fromJson(response.data), uniqueId)) {
+-          authBloc.add(const AuthActivatedEvent());
+-        }
+-      }
+-    } catch (e) {
+-      logger.e('activate error: $e');
+-    } finally {
+-      setState(() {
+-        _isActivating = false;
+-      });
+-    }
+-  }
+-
+   bool get _showGoogle {
+     if (!Platform.isWindows) {
+       return true;
+@@ -170,46 +125,7 @@ class _AccountPageState extends State<AccountPage> {
+                     ),
+                   ],
+                 ),
+-                if (state.user!.lifetimePro == true ||
+-                    state.user!.level == UserLevel.max)
+-                  Padding(
+-                    padding: const EdgeInsets.only(top: 10.0),
+-                    child: Align(
+-                      alignment: Alignment.centerLeft,
+-                      child: Chip(
+-                        avatar: proIcon,
+-                        label: Text(
+-                          state.user!.level == UserLevel.max ? 'Max' : 'Pro',
+-                          style: Theme.of(context).textTheme.bodySmall,
+-                        ),
+-                        shape: RoundedRectangleBorder(
+-                          borderRadius: BorderRadius.circular(25),
+-                        ),
+-                      ),
+-                    ),
+-                  ),
+-                if (state.user!.lifetimePro == false)
+-                  Row(
+-                    children: [
+-                      Text(
+-                        AppLocalizations.of(context)!.proExpiredAt,
+-                        style: Theme.of(context).textTheme.titleMedium,
+-                      ),
+-                      const SizedBox(width: 10),
+-                      Text(
+-                        state.user!.proExpiredAt != null
+-                            ? DateFormat(
+-                                'yyyy-MM-dd',
+-                              ).format(state.user!.proExpiredAt!.toLocal())
+-                            : AppLocalizations.of(context)!.expired,
+-                        style: Theme.of(context).textTheme.bodyLarge,
+-                      ),
+-                      IconButton(
+-                        onPressed: _canRefresh ? _refreshUser : null,
+-                        icon: const Icon(Icons.refresh),
+-                      ),
+-                    ],
+-                  ),
++                // [ad-free fork] 移除 Pro 会员徽章与到期/续费提示。
+                 const SizedBox(height: 10),
+                 Center(
+                   child: Row(
+@@ -278,94 +194,7 @@ class _AccountPageState extends State<AccountPage> {
+                   ),
+                 ),
+                 const Gap(10),
+-                if (state.isActivated) const ActivatedIcon(),
+-                if (!state.isActivated && state.user!.lifetimePro == true)
+-                  Center(
+-                    child: Column(
+-                      mainAxisSize: MainAxisSize.min,
+-                      children: [
+-                        FilledButton.icon(
+-                          onPressed: _activate,
+-                          icon: _isActivating
+-                              ? SizedBox(
+-                                  width: 12,
+-                                  height: 12,
+-                                  child: CircularProgressIndicator(
+-                                    strokeWidth: 2,
+-                                    color: Theme.of(
+-                                      context,
+-                                    ).colorScheme.onPrimary,
+-                                  ),
+-                                )
+-                              : const Icon(Icons.verified_user, size: 20),
+-                          label: Text(AppLocalizations.of(context)!.activate),
+-                          style: FilledButton.styleFrom(
+-                            padding: const EdgeInsets.symmetric(
+-                              horizontal: 24,
+-                              vertical: 12,
+-                            ),
+-                          ),
+-                        ),
+-                        const Gap(8),
+-                        Padding(
+-                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+-                          child: Text(
+-                            AppLocalizations.of(context)!.activateDesc,
+-                            textAlign: TextAlign.center,
+-                            style: Theme.of(context).textTheme.bodySmall
+-                                ?.copyWith(
+-                                  color: Theme.of(
+-                                    context,
+-                                  ).colorScheme.onSurfaceVariant,
+-                                  height: 1.4,
+-                                ),
+-                          ),
+-                        ),
+-                      ],
+-                    ),
+-                  ),
+-                if ((!useStripe && (state.user!.lifetimePro == false)) &&
+-                    applePlatform)
+-                  Padding(
+-                    padding: const EdgeInsets.only(
+-                      left: 5,
+-                      right: 5,
+-                      bottom: 5,
+-                    ),
+-                    child: OutlinedButton.icon(
+-                      onPressed: () {
+-                        showProPromotionDialog(context, showTitle: false);
+-                      },
+-                      icon: Icon(
+-                        Icons.stars_rounded,
+-                        color: Theme.of(context).colorScheme.primary,
+-                      ),
+-                      label: AutoSizeText(
+-                        AppLocalizations.of(context)!.upgradeToPermanentPro,
+-                        maxLines: 1,
+-                        minFontSize: 12,
+-                      ),
+-                    ),
+-                  ),
+-                if ((!useStripe && (state.user!.lifetimePro == false)) &&
+-                    applePlatform)
+-                  Padding(
+-                    padding: const EdgeInsets.symmetric(horizontal: 5),
+-                    child: OutlinedButton.icon(
+-                      onPressed: () {
+-                        context.read<ProPurchases>().restore();
+-                      },
+-                      icon: Icon(
+-                        Icons.history_rounded,
+-                        color: Theme.of(context).colorScheme.primary,
+-                      ),
+-                      label: AutoSizeText(
+-                        AppLocalizations.of(context)!.restoreIAP,
+-                        maxLines: 1,
+-                        minFontSize: 12,
+-                      ),
+-                    ),
+-                  ),
++                // [ad-free fork] 已移除升级 Pro / 激活码 / 恢复购买等付费推广入口。
+                 const Gap(20),
+                 divider,
+                 const Gap(20),
+diff --git a/lib/app/settings/ads.dart b/lib/app/settings/ads.dart
+deleted file mode 100644
+index 19fb31b..0000000
+--- a/lib/app/settings/ads.dart
++++ /dev/null
+@@ -1,100 +0,0 @@
+-// Copyright (C) 2026 5V Network LLC <5vnetwork@proton.me>
+-//
+-// This program is free software: you can redistribute it and/or modify
+-// it under the terms of the GNU General Public License as published by
+-// the Free Software Foundation, either version 3 of the License, or
+-// (at your option) any later version.
+-//
+-// This program is distributed in the hope that it will be useful,
+-// but WITHOUT ANY WARRANTY; without even the implied warranty of
+-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-// GNU General Public License for more details.
+-//
+-// You should have received a copy of the GNU General Public License
+-// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-
+-import 'package:ads/ad.dart';
+-import 'package:ads/ads_provider.dart';
+-import 'package:flutter/material.dart';
+-import 'package:provider/provider.dart';
+-import 'package:vx/app/settings/setting.dart';
+-import 'package:vx/l10n/app_localizations.dart';
+-
+-class PromotionPage extends StatelessWidget {
+-  const PromotionPage({super.key, this.showAppBar = true});
+-  final bool showAppBar;
+-  @override
+-  Widget build(BuildContext context) {
+-    final adsProvider = context.watch<AdsProvider>();
+-    return Scaffold(
+-      appBar: showAppBar
+-          ? getAdaptiveAppBar(
+-              context,
+-              Text(AppLocalizations.of(context)!.promote),
+-            )
+-          : null,
+-      body: Padding(
+-        padding: const EdgeInsets.all(8.0),
+-        child: LayoutBuilder(
+-          builder: (ctx, c) {
+-            if (!adsProvider.periodicTask.isRunning) {
+-              return FutureBuilder<List<Ad>>(
+-                future: adsProvider.fetchAllAds(),
+-                builder: (context, snapshot) {
+-                  if (snapshot.connectionState == ConnectionState.waiting) {
+-                    return const Center(child: CircularProgressIndicator());
+-                  }
+-                  if (snapshot.hasError) {
+-                    return Text(snapshot.error.toString());
+-                  }
+-                  return ListView.builder(
+-                    itemCount: snapshot.data!.length + 1,
+-                    itemBuilder: (context, index) {
+-                      if (index == snapshot.data!.length) {
+-                        return const AdWantedCard();
+-                      }
+-                      print(snapshot.data![index].toJson());
+-                      return Padding(
+-                        padding: const EdgeInsets.only(bottom: 10),
+-                        child: AdWidget(
+-                          ad: snapshot.data![index],
+-                          maxHeight: c.maxHeight - 50,
+-                          maxWidth: c.maxWidth,
+-                        ),
+-                      );
+-                    },
+-                  );
+-                },
+-              );
+-            }
+-
+-            return ListView.builder(
+-              itemCount: adsProvider.adsLen + 1,
+-              itemBuilder: (context, index) {
+-                if (index > adsProvider.adsLen) {
+-                  return null;
+-                }
+-                if (index == adsProvider.adsLen) {
+-                  return const AdWantedCard();
+-                }
+-
+-                final ad = adsProvider.getNextAd();
+-                if (ad == null) {
+-                  return const AdWantedCard();
+-                }
+-                return Padding(
+-                  padding: const EdgeInsets.only(bottom: 10),
+-                  child: AdWidget(
+-                    ad: ad,
+-                    maxHeight: c.maxHeight - 50,
+-                    maxWidth: c.maxWidth,
+-                  ),
+-                );
+-              },
+-            );
+-          },
+-        ),
+-      ),
+-    );
+-  }
+-}
+diff --git a/lib/app/settings/general/general.dart b/lib/app/settings/general/general.dart
+index decc80a..c5be107 100644
+--- a/lib/app/settings/general/general.dart
++++ b/lib/app/settings/general/general.dart
+@@ -27,6 +27,7 @@ import 'package:vx/app/file_transfer/file_transfer_paths.dart';
+ import 'package:vx/app/home/home.dart';
+ import 'package:vx/app/settings/general/language.dart';
+ import 'package:vx/app/settings/general/sync.dart';
++import 'package:vx/app/settings/general/webdav.dart';
+ import 'package:vx/l10n/app_localizations.dart';
+ import 'package:vx/pref_helper.dart';
+ import 'package:vx/main.dart';
+@@ -104,6 +105,25 @@ class GeneralSettingPage extends StatelessWidget {
+                 );
+               },
+             ),
++            ListTile(
++              minTileHeight: 64,
++              shape: RoundedRectangleBorder(
++                borderRadius: BorderRadius.circular(10),
++              ),
++              leading: const Icon(Icons.cloud_upload_outlined),
++              title: const Text(
++                'WebDAV 备份',
++                style: TextStyle(fontSize: 16),
++              ),
++              trailing: const Icon(Icons.keyboard_arrow_right_rounded),
++              onTap: () {
++                Navigator.of(context).push(
++                  CupertinoPageRoute(
++                    builder: (ctx) => const WebDavBackupPage(),
++                  ),
++                );
++              },
++            ),
+             const Divider(),
+             const Padding(
+               padding: EdgeInsets.only(
+diff --git a/lib/app/settings/general/sync.dart b/lib/app/settings/general/sync.dart
+index a063749..ae758c6 100644
+--- a/lib/app/settings/general/sync.dart
++++ b/lib/app/settings/general/sync.dart
+@@ -30,7 +30,6 @@ import 'package:vx/pref_helper.dart';
+ import 'package:vx/utils/backup_service.dart';
+ import 'package:vx/utils/logger.dart';
+ import 'package:vx/widgets/circular_progress_indicator.dart';
+-import 'package:vx/widgets/pro_promotion.dart';
+ import 'package:vx/widgets/text_divider.dart';
+ 
+ class SyncPage extends StatefulWidget {
+diff --git a/lib/app/settings/general/webdav.dart b/lib/app/settings/general/webdav.dart
+new file mode 100644
+index 0000000..a595ed2
+--- /dev/null
++++ b/lib/app/settings/general/webdav.dart
+@@ -0,0 +1,256 @@
++// Copyright (C) 2026 5V Network LLC <5vnetwork@proton.me>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++
++import 'dart:io';
++
++import 'package:flutter/material.dart';
++import 'package:flutter_secure_storage/flutter_secure_storage.dart';
++import 'package:gap/gap.dart';
++import 'package:path/path.dart' as p;
++import 'package:path_provider/path_provider.dart';
++import 'package:provider/provider.dart';
++import 'package:vx/app/outbound/outbounds_bloc.dart';
++import 'package:vx/main.dart';
++import 'package:vx/utils/backup_service.dart';
++import 'package:vx/utils/logger.dart';
++import 'package:vx/utils/webdav_client.dart';
++
++/// A standalone WebDAV backup page. Credentials are stored in secure storage
++/// so they are never written to plain-text preferences.
++class WebDavBackupPage extends StatefulWidget {
++  const WebDavBackupPage({super.key});
++
++  @override
++  State<WebDavBackupPage> createState() => _WebDavBackupPageState();
++}
++
++class _WebDavBackupPageState extends State<WebDavBackupPage> {
++  static const _kUrl = 'webdav.url';
++  static const _kUser = 'webdav.username';
++  static const _kPass = 'webdav.password';
++
++  final _urlController = TextEditingController();
++  final _userController = TextEditingController();
++  final _passController = TextEditingController();
++
++  bool _obscure = true;
++  bool _busy = false;
++  List<String> _backups = [];
++  String? _status;
++
++  @override
++  void initState() {
++    super.initState();
++    final storage = context.read<FlutterSecureStorage>();
++    Future.wait([
++      storage.read(key: _kUrl),
++      storage.read(key: _kUser),
++      storage.read(key: _kPass),
++    ]).then((values) {
++      if (!mounted) return;
++      setState(() {
++        _urlController.text = values[0] ?? '';
++        _userController.text = values[1] ?? '';
++        _passController.text = values[2] ?? '';
++      });
++      if (_urlController.text.isNotEmpty) _refreshList();
++    });
++  }
++
++  @override
++  void dispose() {
++    _urlController.dispose();
++    _userController.dispose();
++    _passController.dispose();
++    super.dispose();
++  }
++
++  WebDavClient _client() => WebDavClient(
++    baseUrl: _urlController.text.trim(),
++    username: _userController.text.trim(),
++    password: _passController.text,
++  );
++
++  Future<void> _save() async {
++    final storage = context.read<FlutterSecureStorage>();
++    await storage.write(key: _kUrl, value: _urlController.text.trim());
++    await storage.write(key: _kUser, value: _userController.text.trim());
++    await storage.write(key: _kPass, value: _passController.text);
++  }
++
++  void _setBusy(bool value) {
++    if (mounted) setState(() => _busy = value);
++  }
++
++  void _setStatus(String message) {
++    if (mounted) setState(() => _status = message);
++  }
++
++  Future<void> _run(Future<void> Function() action) async {
++    if (_busy) return;
++    _setBusy(true);
++    try {
++      await action();
++    } catch (e) {
++      logger.e('WebDAV operation failed', error: e);
++      _setStatus('操作失败：$e');
++      snack('操作失败：$e');
++    } finally {
++      _setBusy(false);
++    }
++  }
++
++  Future<void> _refreshList() async {
++    if (_urlController.text.trim().isEmpty) return;
++    try {
++      final names = await _client().listBackups();
++      if (mounted) setState(() => _backups = names);
++    } catch (e) {
++      logger.e('list WebDAV backups failed', error: e);
++    }
++  }
++
++  Future<void> _test() => _run(() async {
++    await _client().testConnection();
++    _setStatus('连接成功');
++    snack('WebDAV 连接成功');
++  });
++
++  Future<void> _upload() => _run(() async {
++    await _save();
++    final backupService = context.read<BackupSerevice>();
++    final dir = await getApplicationDocumentsDirectory();
++    final name =
++        'vx_backup_${DateTime.now().toIso8601String().replaceAll(':', '-')}.db';
++    final localPath = p.join(dir.path, name);
++    await backupService.saveLocalBackup(localPath);
++    final bytes = await File(localPath).readAsBytes();
++    try {
++      await _client().uploadFile(name, bytes);
++    } finally {
++      if (await File(localPath).exists()) await File(localPath).delete();
++    }
++    _setStatus('已上传：$name');
++    snack('备份已上传到 WebDAV');
++    await _refreshList();
++  });
++
++  Future<void> _download(String name) => _run(() async {
++    final bytes = await _client().downloadFile(name);
++    final dir = await getApplicationDocumentsDirectory();
++    final localPath = p.join(dir.path, 'webdav_$name');
++    await File(localPath).writeAsBytes(bytes);
++
++    final appState = App.of(context);
++    final outBloc = context.read<OutboundBloc>();
++    await context.read<BackupSerevice>().restoreFromLocalBackup(localPath);
++    if (await File(localPath).exists()) await File(localPath).delete();
++    appState?.rebuildAllChildren();
++    outBloc.add(InitialEvent());
++    _setStatus('已恢复：$name');
++    snack('已从 WebDAV 恢复备份');
++  });
++
++  Widget _field(TextEditingController c, String label, {bool obscure = false}) {
++    return TextField(
++      controller: c,
++      obscureText: obscure && _obscure,
++      autocorrect: false,
++      enableSuggestions: false,
++      decoration: InputDecoration(
++        labelText: label,
++        border: const OutlineInputBorder(),
++        suffixIcon: obscure
++            ? IconButton(
++                icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
++                onPressed: () => setState(() => _obscure = !_obscure),
++              )
++            : null,
++      ),
++    );
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    return Scaffold(
++      appBar: AppBar(title: const Text('WebDAV 备份')),
++      body: SafeArea(
++        child: SingleChildScrollView(
++          padding: const EdgeInsets.all(16),
++          child: Column(
++            crossAxisAlignment: CrossAxisAlignment.stretch,
++            children: [
++              const Text(
++                '填写 WebDAV 目录地址（含末尾斜杠）、账号与密码。'
++                '备份以 .db 文件形式上传到该目录；恢复时会替换当前数据库，请先做好本地备份。',
++              ),
++              const Gap(16),
++              _field(_urlController, 'WebDAV 地址，如 https://dav.example.com/vx/'),
++              const Gap(12),
++              _field(_userController, '用户名'),
++              const Gap(12),
++              _field(_passController, '密码', obscure: true),
++              const Gap(12),
++              Row(
++                children: [
++                  Expanded(
++                    child: FilledButton.tonal(
++                      onPressed: _busy ? null : _test,
++                      child: const Text('测试连接'),
++                    ),
++                  ),
++                  const Gap(10),
++                  Expanded(
++                    child: FilledButton.tonal(
++                      onPressed: _busy ? null : _save,
++                      child: const Text('仅保存'),
++                    ),
++                  ),
++                ],
++              ),
++              const Gap(20),
++              const Text('备份操作', style: TextStyle(fontSize: 18)),
++              const Gap(10),
++              FilledButton(
++                onPressed: _busy ? null : _upload,
++                child: const Text('上传备份到 WebDAV'),
++              ),
++              const Gap(10),
++              OutlinedButton.icon(
++                onPressed: _busy ? null : () => _run(_refreshList),
++                icon: const Icon(Icons.refresh),
++                label: const Text('刷新列表'),
++              ),
++              if (_status != null) ...[
++                const Gap(12),
++                Text(_status!, style: const TextStyle(color: Colors.green)),
++              ],
++              const Gap(20),
++              const Text('服务器上的备份', style: TextStyle(fontSize: 18)),
++              const Gap(10),
++              if (_backups.isEmpty)
++                const Text('暂无备份（或尚未配置地址）')
++              else
++                ..._backups.map(
++                  (name) => Card(
++                    child: ListTile(
++                      leading: const Icon(Icons.storage),
++                      title: Text(name),
++                      trailing: FilledButton.tonal(
++                        onPressed: _busy ? null : () => _download(name),
++                        child: const Text('恢复'),
++                      ),
++                    ),
++                  ),
++                ),
++            ],
++          ),
++        ),
++      ),
++    );
++  }
++}
+diff --git a/lib/app/settings/setting.dart b/lib/app/settings/setting.dart
+index cdb5f92..7191231 100644
+--- a/lib/app/settings/setting.dart
++++ b/lib/app/settings/setting.dart
+@@ -16,8 +16,6 @@
+ import 'dart:async';
+ import 'dart:io';
+ 
+-import 'package:ads/ad.dart';
+-import 'package:auto_size_text/auto_size_text.dart';
+ import 'package:flutter/material.dart';
+ import 'package:flutter/services.dart';
+ import 'package:flutter_bloc/flutter_bloc.dart';
+@@ -30,14 +28,12 @@ import 'package:path_provider/path_provider.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
+ import 'package:vx/app/home/home.dart';
+ import 'package:vx/app/outbound/outbounds_bloc.dart';
+-import 'package:vx/app/settings/ads.dart';
+ import 'package:vx/app/settings/debug.dart';
+ import 'package:vx/app/settings/general/general.dart';
+ import 'package:vx/app/settings/service.dart';
+ import 'package:vx/app/x_controller.dart';
+ import 'package:vx/common/common.dart';
+ import 'package:vx/data/database_provider.dart';
+-import 'package:vx/iap/pro.dart';
+ import 'package:vx/l10n/app_localizations.dart';
+ import 'package:vx/app/settings/account.dart';
+ import 'package:vx/app/settings/advanced/advanced.dart';
+@@ -56,8 +52,6 @@ import 'package:vx/utils/logger.dart';
+ import 'package:vx/utils/path.dart';
+ import 'package:vx/utils/xapi_client.dart';
+ import 'package:vx/widgets/circular_progress_indicator.dart';
+-import 'package:vx/widgets/pro_icon.dart';
+-import 'package:vx/widgets/pro_promotion.dart';
+ import 'package:in_app_review/in_app_review.dart';
+ import 'package:window_manager/window_manager.dart';
+ 
+@@ -73,8 +67,7 @@ enum SettingItem {
+     icon: Icon(Icons.code_rounded),
+     pathSegment: 'openSourceSoftwareNotice',
+   ),
+-  debugLog(icon: Icon(Icons.bug_report_rounded), pathSegment: 'debugLog'),
+-  ads(icon: ImageIcon(AssetImage('assets/icons/ad.png')), pathSegment: 'ads');
++  debugLog(icon: Icon(Icons.bug_report_rounded), pathSegment: 'debugLog');
+ 
+   final Widget icon;
+   final String pathSegment;
+@@ -100,20 +93,8 @@ enum SettingItem {
+   }
+ 
+   Widget getIcon(BuildContext context) {
+-    switch (this) {
+-      case SettingItem.account:
+-        return BlocBuilder<AuthBloc, AuthState>(
+-          builder: (ctx, state) {
+-            if (state.proUser) {
+-              return proIcon;
+-            } else {
+-              return icon;
+-            }
+-          },
+-        );
+-      default:
+-        return icon;
+-    }
++    // [ad-free fork] 不再显示 Pro 图标。
++    return icon;
+   }
+ 
+   Widget title(BuildContext context) {
+@@ -130,8 +111,6 @@ enum SettingItem {
+         return Text(AppLocalizations.of(context)!.contactUs);
+       case SettingItem.openSourceSoftwareNotice:
+         return Text(AppLocalizations.of(context)!.openSourceSoftwareNotice);
+-      case SettingItem.ads:
+-        return Text(AppLocalizations.of(context)!.promote);
+       case SettingItem.debugLog:
+         return Text(AppLocalizations.of(context)!.debugLog);
+     }
+@@ -151,8 +130,6 @@ enum SettingItem {
+         return null;
+       case SettingItem.openSourceSoftwareNotice:
+         return null;
+-      case SettingItem.ads:
+-        return null;
+       case SettingItem.debugLog:
+         return null;
+     }
+@@ -298,10 +275,6 @@ class _LargeSettingSreenState extends State<LargeSettingSreen> {
+             leading: se.getIcon(context),
+             title: se.title(context),
+             subtitle: se.subtitle(context),
+-            // trailing: context.watch<AuthBloc>().state.pro ||
+-            //         se != SettingItem.advanced
+-            //     ? const Icon(Icons.keyboard_arrow_right_rounded)
+-            //     : proIcon,
+             selected: selectedItem == se,
+             selectedTileColor: Theme.of(context).colorScheme.surfaceContainer,
+             onTap: () async {
+@@ -343,8 +316,6 @@ class _LargeSettingSreenState extends State<LargeSettingSreen> {
+         );
+       case SettingItem.account:
+         detail = const AccountPage(showAppBar: false);
+-      case SettingItem.ads:
+-        detail = const PromotionPage(showAppBar: false);
+       case SettingItem.debugLog:
+         detail = const DebugLogPage(showAppBar: false);
+       default:
+@@ -368,72 +339,7 @@ class _LargeSettingSreenState extends State<LargeSettingSreen> {
+ List<Widget> _getBottomButtons(BuildContext context, User? user) {
+   return [
+     const SizedBox(height: 5),
+-    if (context.watch<AuthBloc>().state.isActivated)
+-      const Align(
+-        alignment: Alignment.centerLeft,
+-        child: Padding(
+-          padding: EdgeInsets.only(bottom: 10.0, left: 5.0),
+-          child: ActivatedIcon(),
+-        ),
+-      ),
+-    if ((user == null || (user.lifetimePro == false)) &&
+-        !context.watch<AuthBloc>().state.isActivated &&
+-        !applePlatform)
+-      Padding(
+-        padding: const EdgeInsets.only(left: 5, right: 5, bottom: 5),
+-        child: OutlinedButton.icon(
+-          onPressed: () {
+-            if (useStripe) {
+-              launchUrl(getProPaymentLink(user?.email ?? '', user?.id ?? ''));
+-            } else {
+-              showProPromotionDialog(context, showTitle: false);
+-            }
+-          },
+-          icon: Icon(
+-            Icons.stars_rounded,
+-            color: Theme.of(context).colorScheme.primary,
+-          ),
+-          label: AutoSizeText(
+-            AppLocalizations.of(context)!.upgradeToPermanentPro,
+-            maxLines: 1,
+-            minFontSize: 12,
+-          ),
+-        ),
+-      ),
+-    if ((!useStripe && (user == null || (user.lifetimePro == false))) &&
+-        !applePlatform)
+-      Padding(
+-        padding: const EdgeInsets.symmetric(horizontal: 5),
+-        child: OutlinedButton.icon(
+-          onPressed: () {
+-            if (user == null) {
+-              showDialog(
+-                context: context,
+-                builder: (context) => AlertDialog(
+-                  title: Text(AppLocalizations.of(context)!.loginBeforeRestore),
+-                  actions: [
+-                    TextButton(
+-                      onPressed: () => Navigator.of(context).pop(),
+-                      child: Text(AppLocalizations.of(context)!.close),
+-                    ),
+-                  ],
+-                ),
+-              );
+-            } else {
+-              context.read<ProPurchases>().restore();
+-            }
+-          },
+-          icon: Icon(
+-            Icons.history_rounded,
+-            color: Theme.of(context).colorScheme.primary,
+-          ),
+-          label: AutoSizeText(
+-            AppLocalizations.of(context)!.restoreIAP,
+-            maxLines: 1,
+-            minFontSize: 12,
+-          ),
+-        ),
+-      ),
++    // [ad-free fork] 已移除激活徽章与升级 Pro / 恢复购买等付费推广入口。
+     Padding(
+       padding: const EdgeInsets.symmetric(horizontal: 5),
+       child: OutlinedButton.icon(
+@@ -475,20 +381,6 @@ List<Widget> _getBottomButtons(BuildContext context, User? user) {
+       ),
+     ),
+     const SizedBox(height: 5),
+-    if (!applePlatform)
+-      Padding(
+-        padding: const EdgeInsets.only(left: 5, right: 5, bottom: 5),
+-        child: OutlinedButton.icon(
+-          onPressed: () {
+-            launchUrl(Uri.parse(adWantedUrl));
+-          },
+-          label: Text(AppLocalizations.of(context)!.adWanted),
+-          icon: Icon(
+-            Icons.campaign_rounded,
+-            color: Theme.of(context).colorScheme.primary,
+-          ),
+-        ),
+-      ),
+     Padding(
+       padding: const EdgeInsets.symmetric(horizontal: 5),
+       child: OutlinedButton.icon(
+@@ -515,14 +407,6 @@ List<Widget> _getBottomButtons(BuildContext context, User? user) {
+     const Version(),
+     const Gap(5),
+     if (autoUpdateSupported) const CheckUpdateButton(),
+-    BlocBuilder<AuthBloc, AuthState>(
+-      builder: (context, state) {
+-        if (state.proUser) {
+-          return const SizedBox.shrink();
+-        }
+-        return const BannerAdWidget();
+-      },
+-    ),
+     if (!isProduction())
+       Column(
+         children: [
+diff --git a/lib/auth/auth_bloc.dart b/lib/auth/auth_bloc.dart
+index d00a98d..5128723 100644
+--- a/lib/auth/auth_bloc.dart
++++ b/lib/auth/auth_bloc.dart
+@@ -125,13 +125,8 @@ class AuthState extends Equatable {
+ 
+   bool get isAuthenticated => user != null;
+ 
+-  /// whether unlock pro features
+-  bool get proUser {
+-    if (isActivated) {
+-      return true;
+-    }
+-    return user?.isProUser ?? false;
+-  }
++  /// [ad-free fork] 所有用户（含未登录）视为已解锁：无广告、无付费门控。
++  bool get proUser => true;
+ 
+   @override
+   List<Object?> get props => [user, isActivated];
+diff --git a/lib/auth/user.dart b/lib/auth/user.dart
+index f98b4ae..aafdca2 100644
+--- a/lib/auth/user.dart
++++ b/lib/auth/user.dart
+@@ -33,14 +33,10 @@ class User extends Equatable {
+   @override
+   List<Object?> get props => [id, email, proExpiredAt, pro, level];
+ 
+-  bool get isProUser {
+-    return pro || lifetimePro;
+-  }
++  // [ad-free fork] 所有用户视为已解锁，彻底移除 Pro 付费门控与广告。
++  bool get isProUser => true;
+ 
+-  bool get lifetimePro =>
+-      pro && proExpiredAt == null ||
+-      level == UserLevel.max ||
+-      level == UserLevel.pro;
++  bool get lifetimePro => true;
+ }
+ 
+ enum UserLevel { free, pro, max }
+diff --git a/lib/data/sync.dart b/lib/data/sync.dart
+index 4aa6234..2b6f519 100644
+--- a/lib/data/sync.dart
++++ b/lib/data/sync.dart
+@@ -79,12 +79,12 @@ class SyncService with ChangeNotifier {
+ 
+   void reset() async {
+     logger.d('reset');
++    // [ad-free fork] 同步功能对所有用户开放，去除 Pro 门控。
+     enable =
+-        ((authBloc.state.user?.pro ?? false) &&
+-        (prefHelper.syncNodeSub ||
+-            prefHelper.syncRoute ||
+-            prefHelper.syncServer ||
+-            prefHelper.syncSelectorSetting));
++        prefHelper.syncNodeSub ||
++        prefHelper.syncRoute ||
++        prefHelper.syncServer ||
++        prefHelper.syncSelectorSetting;
+ 
+     password = await storage.read(key: 'syncPassword');
+ 
+diff --git a/lib/iap/iap.dart b/lib/iap/iap.dart
+deleted file mode 100644
+index 3156e49..0000000
+--- a/lib/iap/iap.dart
++++ /dev/null
+@@ -1,29 +0,0 @@
+-// Copyright (C) 2026 5V Network LLC <5vnetwork@proton.me>
+-//
+-// This program is free software: you can redistribute it and/or modify
+-// it under the terms of the GNU General Public License as published by
+-// the Free Software Foundation, either version 3 of the License, or
+-// (at your option) any later version.
+-//
+-// This program is distributed in the hope that it will be useful,
+-// but WITHOUT ANY WARRANTY; without even the implied warranty of
+-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-// GNU General Public License for more details.
+-//
+-// You should have received a copy of the GNU General Public License
+-// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-
+-import 'package:in_app_purchase/in_app_purchase.dart';
+-
+-// Gives the option to override in tests.
+-class IAPConnection {
+-  static InAppPurchase? _instance;
+-  static set instance(InAppPurchase value) {
+-    _instance = value;
+-  }
+-
+-  static InAppPurchase get instance {
+-    _instance ??= InAppPurchase.instance;
+-    return _instance!;
+-  }
+-}
+diff --git a/lib/iap/pro.dart b/lib/iap/pro.dart
+deleted file mode 100644
+index a91f5bd..0000000
+--- a/lib/iap/pro.dart
++++ /dev/null
+@@ -1,367 +0,0 @@
+-// Copyright (C) 2026 5V Network LLC <5vnetwork@proton.me>
+-//
+-// This program is free software: you can redistribute it and/or modify
+-// it under the terms of the GNU General Public License as published by
+-// the Free Software Foundation, either version 3 of the License, or
+-// (at your option) any later version.
+-//
+-// This program is distributed in the hope that it will be useful,
+-// but WITHOUT ANY WARRANTY; without even the implied warranty of
+-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-// GNU General Public License for more details.
+-//
+-// You should have received a copy of the GNU General Public License
+-// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-
+-import 'dart:async';
+-import 'dart:convert';
+-import 'dart:developer';
+-import 'dart:io';
+-
+-import 'package:flutter/material.dart';
+-import 'package:flutter/services.dart';
+-import 'package:in_app_purchase/in_app_purchase.dart'; // Add this import
+-import 'package:supabase_flutter/supabase_flutter.dart';
+-import 'package:vx/common/common.dart';
+-import 'package:http/http.dart' as http;
+-import 'package:vx/l10n/app_localizations.dart';
+-import 'package:vx/utils/logger.dart';
+-import 'package:flutter_common/auth/auth_provider.dart';
+-
+-import './iap.dart';
+-
+-const proLifetime = 'vproxy_pro_lifetime';
+-const androidProductId = 'vproxy_pro_android';
+-
+-abstract class IAPState {}
+-
+-enum StoreState { loading, available, notAvailable }
+-
+-class IAPStateWithoutPurchaseDetail extends IAPState {
+-  IAPStateWithoutPurchaseDetail({
+-    required this.storeState,
+-    this.buying = false,
+-  });
+-  final StoreState storeState;
+-  final bool buying;
+-
+-  IAPStateWithoutPurchaseDetail copyWith({
+-    StoreState? storeState,
+-    bool? buying,
+-  }) => IAPStateWithoutPurchaseDetail(
+-    storeState: storeState ?? this.storeState,
+-    buying: buying ?? this.buying,
+-  );
+-}
+-
+-class IAPStateWithPurchaseDetail extends IAPState {
+-  IAPStateWithPurchaseDetail({
+-    this.verifying,
+-    this.verifyFailed,
+-    this.success,
+-    required this.purchaseDetails,
+-    this.invalidPurchase,
+-  });
+-  final bool? verifying;
+-  // when server says it is invalid
+-  final bool? invalidPurchase;
+-  // when failed to verify
+-  final VerifyFailedException? verifyFailed;
+-  final bool? success;
+-  final PurchaseDetails purchaseDetails;
+-
+-  IAPStateWithPurchaseDetail copyWith({
+-    bool? verifying,
+-    bool? invalidPurchase,
+-    VerifyFailedException? verifyFailed,
+-    bool? success,
+-    PurchaseDetails? purchaseDetails,
+-  }) => IAPStateWithPurchaseDetail(
+-    verifying: verifying,
+-    invalidPurchase: invalidPurchase,
+-    verifyFailed: verifyFailed,
+-    success: success,
+-    purchaseDetails: purchaseDetails ?? this.purchaseDetails,
+-  );
+-}
+-
+-class ProPurchases extends ChangeNotifier {
+-  String? userId;
+-  IAPState state;
+-  late StreamSubscription<List<PurchaseDetails>> _subscription; // Add this line
+-  late StreamSubscription<Session?> _userSubscription;
+-  List<PurchasableProduct> products = [];
+-  final iapConnection = IAPConnection.instance;
+-  final AuthProvider authProvider;
+-
+-  Future<void> loadPurchases() async {
+-    final available = await iapConnection.isAvailable();
+-    if (!available) {
+-      state = IAPStateWithoutPurchaseDetail(
+-        storeState: StoreState.notAvailable,
+-      );
+-      notifyListeners();
+-      return;
+-    }
+-    final ids = <String>{Platform.isAndroid ? androidProductId : proLifetime};
+-    final response = await iapConnection.queryProductDetails(ids);
+-    products = response.productDetails
+-        .map((e) => PurchasableProduct(e))
+-        .toList();
+-    state = IAPStateWithoutPurchaseDetail(storeState: StoreState.available);
+-    notifyListeners();
+-    // _restore();
+-  }
+-
+-  ProPurchases(this.authProvider)
+-    : state = IAPStateWithoutPurchaseDetail(storeState: StoreState.loading) {
+-    _userSubscription = authProvider.sessionStreams.listen((session) async {
+-      if (session != null && state is IAPStateWithPurchaseDetail) {
+-        final stateWithPurchaseDetail = state as IAPStateWithPurchaseDetail;
+-        if (stateWithPurchaseDetail.verifyFailed != null &&
+-            stateWithPurchaseDetail.verifyFailed!.message.contains(
+-              'userId is null',
+-            )) {
+-          await _verifyAndFulfill(stateWithPurchaseDetail);
+-        }
+-      }
+-    });
+-    final purchaseUpdated = iapConnection.purchaseStream;
+-    _subscription = purchaseUpdated.listen(
+-      _onPurchaseUpdate,
+-      onDone: _updateStreamOnDone,
+-      onError: _updateStreamOnError,
+-    );
+-    loadPurchases();
+-  }
+-
+-  Future<void> _onPurchaseUpdate(
+-    List<PurchaseDetails> purchaseDetailsList,
+-  ) async {
+-    logger.d('_onPurchaseUpdate: $purchaseDetailsList');
+-    for (var purchaseDetails in purchaseDetailsList) {
+-      try {
+-        await _handlePurchase(purchaseDetails);
+-      } catch (e) {
+-        logger.e(e);
+-        reportError('IAP _handlePurchase error', e);
+-      }
+-    }
+-    notifyListeners();
+-  }
+-
+-  Future<void> _handlePurchase(PurchaseDetails purchaseDetails) async {
+-    inspect(purchaseDetails);
+-    print(
+-      'purchaseDetails: status: ${purchaseDetails.status}, orderId: ${purchaseDetails.purchaseID}, verificationData: ${purchaseDetails.verificationData.serverVerificationData}',
+-    );
+-    state = IAPStateWithPurchaseDetail(purchaseDetails: purchaseDetails);
+-    notifyListeners();
+-    final stateWithPurchaseDetail = state as IAPStateWithPurchaseDetail;
+-    if (purchaseDetails.status == PurchaseStatus.purchased ||
+-        purchaseDetails.status == PurchaseStatus.restored) {
+-      // if restored, and current user is already lifetime pro, skip verification
+-      // if (purchaseDetails.status == PurchaseStatus.restored &&
+-      //     authBloc.state.user?.lifetimePro == true) {
+-      //   if (purchaseDetails.pendingCompletePurchase) {
+-      //     await iapConnection.completePurchase(purchaseDetails);
+-      //   }
+-      //   return;
+-      // }
+-      if (authProvider.currentSession == null) {
+-        logger.d('currentSession is null. skip verify');
+-        return;
+-      }
+-      await _verifyAndFulfill(stateWithPurchaseDetail);
+-    } else if (purchaseDetails.status == PurchaseStatus.canceled) {
+-      if (purchaseDetails.pendingCompletePurchase) {
+-        await iapConnection.completePurchase(purchaseDetails);
+-      }
+-      state = IAPStateWithoutPurchaseDetail(storeState: StoreState.available);
+-      notifyListeners();
+-    } else if (purchaseDetails.status == PurchaseStatus.error) {
+-      reportError('purchaseDetails error', purchaseDetails.error);
+-      notifyListeners();
+-    } else if (purchaseDetails.status == PurchaseStatus.pending) {
+-      if (purchaseDetails.pendingCompletePurchase) {
+-        await iapConnection.completePurchase(purchaseDetails);
+-      }
+-    }
+-  }
+-
+-  Future<void> reverify() async {
+-    await _verifyAndFulfill(state as IAPStateWithPurchaseDetail);
+-  }
+-
+-  Future<void> restore() async {
+-    await iapConnection.restorePurchases();
+-  }
+-
+-  Future<void> _verifyAndFulfill(
+-    IAPStateWithPurchaseDetail stateWithPurchaseDetail,
+-  ) async {
+-    logger.d('verifying: ${stateWithPurchaseDetail.purchaseDetails.status}');
+-    state = stateWithPurchaseDetail.copyWith(
+-      purchaseDetails: stateWithPurchaseDetail.purchaseDetails,
+-      verifying: true,
+-    );
+-    notifyListeners();
+-    // Send to server
+-    try {
+-      var validPurchase = await _verifyPurchase(
+-        stateWithPurchaseDetail.purchaseDetails,
+-      );
+-      if (!validPurchase) {
+-        state = stateWithPurchaseDetail.copyWith(
+-          purchaseDetails: stateWithPurchaseDetail.purchaseDetails,
+-          invalidPurchase: true,
+-        );
+-        logger.e(
+-          'invalidPurchase: ${stateWithPurchaseDetail.purchaseDetails.status}',
+-        );
+-        reportError(
+-          'invalidPurchase ${stateWithPurchaseDetail.purchaseDetails.toString()}',
+-          '无法验证购买',
+-        );
+-      } else {
+-        logger.d('verify success');
+-        if (stateWithPurchaseDetail.purchaseDetails.pendingCompletePurchase) {
+-          await iapConnection.completePurchase(
+-            stateWithPurchaseDetail.purchaseDetails,
+-          );
+-        }
+-        state = stateWithPurchaseDetail.copyWith(
+-          purchaseDetails: stateWithPurchaseDetail.purchaseDetails,
+-          success: true,
+-        );
+-        authProvider.refreshUser();
+-      }
+-    } catch (e) {
+-      state = stateWithPurchaseDetail.copyWith(
+-        purchaseDetails: stateWithPurchaseDetail.purchaseDetails,
+-        verifyFailed: VerifyFailedException(e.toString()),
+-      );
+-      logger.e(e);
+-      reportError('IAP verify error', e);
+-    } finally {
+-      notifyListeners();
+-    }
+-  }
+-
+-  Future<bool> _verifyPurchase(PurchaseDetails purchaseDetails) async {
+-    final url = Uri.parse(dartBackendUrl);
+-    final userId = this.userId ?? authProvider.currentSession?.user.id;
+-    if (userId == null) {
+-      throw Exception('userId is null');
+-    }
+-    final headers = {
+-      'Content-type': 'application/json',
+-      'Accept': 'application/json',
+-      'Authorization': 'Bearer ${authProvider.currentSession?.accessToken}',
+-    };
+-    final response = await http.post(
+-      url,
+-      body: jsonEncode({
+-        'source': purchaseDetails.verificationData.source,
+-        'productId': purchaseDetails.productID,
+-        'verificationData':
+-            purchaseDetails.verificationData.serverVerificationData,
+-        'userId': userId,
+-        'transactionId': purchaseDetails.purchaseID,
+-      }),
+-      headers: headers,
+-    );
+-    if (response.statusCode == 200) {
+-      if (response.body == 'valid and fulfilled') {
+-        return true;
+-      } else {
+-        return false;
+-      }
+-    } else if (response.statusCode == 500) {
+-      throw Exception('internal server error');
+-    } else {
+-      throw Exception('server returned ${response.statusCode}');
+-    }
+-  }
+-
+-  void _updateStreamOnDone() {
+-    _subscription.cancel();
+-  }
+-
+-  void _updateStreamOnError(dynamic error) {
+-    //Handle error here
+-    logger.e(error);
+-    reportError('IAP updateStreamOnError', error);
+-  }
+-
+-  @override
+-  void dispose() {
+-    _subscription.cancel();
+-    _userSubscription.cancel();
+-    super.dispose();
+-  } // To here.
+-
+-  Future<void> buy(PurchasableProduct product, String userId) async {
+-    assert(state is IAPStateWithoutPurchaseDetail);
+-    this.userId = userId;
+-    final purchaseParam = PurchaseParam(productDetails: product.productDetails);
+-    switch (product.id) {
+-      case proLifetime || androidProductId:
+-        state = (state as IAPStateWithoutPurchaseDetail).copyWith(buying: true);
+-        notifyListeners();
+-        try {
+-          await iapConnection.buyNonConsumable(purchaseParam: purchaseParam);
+-        } catch (e) {
+-          state = (state as IAPStateWithoutPurchaseDetail).copyWith(
+-            buying: false,
+-          );
+-          notifyListeners();
+-          if (e is PlatformException &&
+-              (e.message?.contains('cancelled') ?? false)) {
+-            return;
+-          }
+-          rethrow;
+-        }
+-      // if (state is IAPStateWithoutPurchaseDetail) {
+-      //   state =
+-      //       (state as IAPStateWithoutPurchaseDetail).copyWith(buying: false);
+-      //   notifyListeners();
+-      // }
+-      default:
+-        throw ArgumentError.value(
+-          product.productDetails,
+-          '${product.id} is not a known product',
+-        );
+-    }
+-  }
+-}
+-
+-class ProductPro {}
+-
+-enum ProductStatus { purchasable, purchased, pending }
+-
+-class PurchasableProduct {
+-  String get id => productDetails.id;
+-  String get title => productDetails.title;
+-  String get description => productDetails.description;
+-  String get price => productDetails.price;
+-  ProductStatus status;
+-  ProductDetails productDetails;
+-
+-  PurchasableProduct(this.productDetails) : status = ProductStatus.purchasable;
+-}
+-
+-class VerifyFailedException implements Exception {
+-  final String message;
+-  VerifyFailedException(this.message);
+-
+-  String toLocalString(BuildContext context) {
+-    if (message.contains('userId is null')) {
+-      return AppLocalizations.of(context)!.pleaseLoginFirst;
+-    }
+-    if (message.contains('internal server error')) {
+-      return AppLocalizations.of(context)!.serverError;
+-    }
+-    return message;
+-  }
+-}
+diff --git a/lib/main.dart b/lib/main.dart
+index e37c2ce..88ad634 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -14,11 +14,9 @@
+ // along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ 
+ import 'dart:async';
+-import 'dart:convert';
+ import 'dart:io';
+ import 'dart:ui';
+ 
+-import 'package:ads/ads_provider.dart';
+ import 'package:app_links/app_links.dart';
+ import 'package:drift/drift.dart' hide View;
+ import 'package:firebase_messaging/firebase_messaging.dart';
+@@ -35,7 +33,6 @@ import 'package:launch_at_startup/launch_at_startup.dart';
+ import 'package:macos_window_utils/macos/ns_window_button_type.dart';
+ import 'package:macos_window_utils/window_manipulator.dart';
+ import 'package:package_info_plus/package_info_plus.dart';
+-import 'package:path/path.dart' as path;
+ import 'package:provider/provider.dart';
+ import 'package:sentry_flutter/sentry_flutter.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
+@@ -53,7 +50,6 @@ import 'package:vx/app/outbound/subscription.dart';
+ import 'package:vx/app/outbound/subscription_bloc.dart';
+ import 'package:vx/app/routing/repo.dart';
+ import 'package:vx/app/server/deployer.dart';
+-import 'package:vx/app/settings/ads.dart';
+ import 'package:vx/app/settings/debug.dart';
+ import 'package:vx/app/settings/general/general.dart';
+ import 'package:vx/app/windows_host_api.g.dart';
+@@ -70,7 +66,6 @@ import 'package:vx/common/extension.dart';
+ import 'package:vx/data/database_provider.dart';
+ import 'package:vx/data/realm_device.dart';
+ import 'package:vx/data/sync.dart';
+-import 'package:vx/iap/pro.dart';
+ import 'package:flutter/cupertino.dart';
+ import 'package:vx/app/outbound/outbound_page.dart';
+ import 'package:vx/app/settings/account.dart';
+@@ -84,7 +79,6 @@ import 'package:vx/app/settings/privacy.dart';
+ import 'package:vx/app/settings/setting.dart';
+ import 'package:vx/app/log/log_page.dart';
+ import 'package:vx/app/routing/routing_page.dart';
+-import 'package:vx/utils/activate.dart';
+ import 'package:vx/utils/backup_service.dart';
+ import 'package:vx/utils/node_test_service.dart';
+ import 'package:firebase_core/firebase_core.dart';
+@@ -92,7 +86,6 @@ import 'package:vx/utils/random.dart';
+ import 'package:vx/utils/root.dart';
+ import 'package:flutter_common/auth/auth_provider.dart';
+ import 'package:flutter_common/l10n/app_localizations.dart' as xv_localizations;
+-import 'package:ads/l10n/app_localizations.dart' as ads_localizations;
+ import 'package:flutter_common/services/auto_update.dart';
+ import 'package:vx/widgets/circular_progress_indicator.dart';
+ import 'firebase_options_production.dart' as production;
+@@ -151,7 +144,8 @@ void main() async {
+   await initSupabase();
+   await setStartOnBoot(pref);
+ 
+-  bool isActivated = false;
++  // [ad-free fork] 移除 licence 校验：所有用户视为已激活。
++  const bool isActivated = true;
+   AppDatabase? database;
+   FlutterSecureStorage storage = const FlutterSecureStorage();
+   await Future.wait([
+@@ -165,26 +159,6 @@ void main() async {
+       }
+       logger.d('isRunningAsAdmin: $isRunningAsAdmin');
+     }),
+-    Future(() async {
+-      try {
+-        // auth
+-        String? licence = await storage.read(key: 'licence');
+-        if (licence != null) {
+-          String? uniqueId = await storage.read(key: uniqueIdKey);
+-          if (uniqueId != null) {
+-            isActivated = await validateLicence(
+-              Licence.fromJson(jsonDecode(licence)),
+-              uniqueId,
+-            );
+-            if (!isActivated) {
+-              await storage.delete(key: 'licence');
+-            }
+-          }
+-        }
+-      } catch (e) {
+-        logger.e('Error validating licence', error: e);
+-      }
+-    }),
+   ]);
+ 
+   final authProvider = SupabaseAuth(
+@@ -192,9 +166,6 @@ void main() async {
+     iosClientId: iosClientId,
+     loginCallbackUrl: 'vx://login-callback/',
+   );
+-  final proPurchases = Platform.isWindows || Platform.isLinux
+-      ? null
+-      : ProPurchases(authProvider);
+ 
+   if (kDebugMode) {
+     Bloc.observer = const AppBlocObserver();
+@@ -212,7 +183,6 @@ void main() async {
+         ),
+       ),
+       Provider(create: (ctx) => XApiClient(pref, storage)..init(), lazy: false),
+-      ChangeNotifierProvider.value(value: proPurchases),
+       ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
+       Provider.value(value: pref),
+       Provider.value(value: storage),
+@@ -331,28 +301,7 @@ void main() async {
+           authBloc: ctx.read<AuthBloc>(),
+         ),
+       ),
+-      ChangeNotifierProvider<AdsProvider>(
+-        lazy: false,
+-        create: (ctx) {
+-          final adsProvider = AdsProvider(
+-            adsDirectory: path.join(resourceDirectory.path, 'ads'),
+-            sharedPreferences: pref,
+-            logger: logger,
+-            downloadFunction: ctx.read<Downloader>().downloadProxyFirst,
+-          );
+-          ctx.read<AuthBloc>().stream.listen((state) {
+-            if (state.proUser) {
+-              adsProvider.stop();
+-            } else {
+-              adsProvider.start();
+-            }
+-          });
+-          if (!ctx.read<AuthBloc>().state.proUser) {
+-            adsProvider.start();
+-          }
+-          return adsProvider;
+-        },
+-      ),
++      // [ad-free fork] AdsProvider 已移除，不再下载/展示广告。
+       ProxyProvider<DatabaseProvider, SetRepo>(
+         create: (ctx) => ctx.read<DbHelper>(),
+         update: (ctx, databaseProvider, dbHelper) => ctx.read<DbHelper>(),
+@@ -923,7 +872,6 @@ class _AppState extends State<App> with WidgetsBindingObserver {
+       localizationsDelegates: const [
+         ...AppLocalizations.localizationsDelegates,
+         ...xv_localizations.AppLocalizations.localizationsDelegates,
+-        ...ads_localizations.AppLocalizations.localizationsDelegates,
+       ],
+       supportedLocales: AppLocalizations.supportedLocales,
+     );
+diff --git a/lib/router.dart b/lib/router.dart
+index 35cf16a..256a7ae 100644
+--- a/lib/router.dart
++++ b/lib/router.dart
+@@ -136,12 +136,6 @@ GoRoute settingRoute() {
+           ),
+         ],
+       ),
+-      GoRoute(
+-        parentNavigatorKey: rootNavigationKey,
+-        path: 'ads',
+-        pageBuilder: (context, state) =>
+-            const CupertinoPage(child: PromotionPage()),
+-      ),
+       GoRoute(
+         parentNavigatorKey: rootNavigationKey,
+         path: 'debugLog',
+diff --git a/lib/utils/activate.dart b/lib/utils/activate.dart
+deleted file mode 100644
+index a46a2cc..0000000
+--- a/lib/utils/activate.dart
++++ /dev/null
+@@ -1,671 +0,0 @@
+-// Copyright (C) 2026 5V Network LLC <5vnetwork@proton.me>
+-//
+-// This program is free software: you can redistribute it and/or modify
+-// it under the terms of the GNU General Public License as published by
+-// the Free Software Foundation, either version 3 of the License, or
+-// (at your option) any later version.
+-//
+-// This program is distributed in the hope that it will be useful,
+-// but WITHOUT ANY WARRANTY; without even the implied warranty of
+-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-// GNU General Public License for more details.
+-//
+-// You should have received a copy of the GNU General Public License
+-// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-
+-import 'dart:convert';
+-import 'dart:typed_data';
+-
+-import 'package:crypto/crypto.dart';
+-import 'package:cryptography/cryptography.dart';
+-import 'package:device_info_plus/device_info_plus.dart';
+-
+-const publicKey =
+-    'MCowBQYDK2VwAyEAoWRDZFA0w/bz2TI80fhWlw0KRYj0ae3298b9uV/hMx4=';
+-const uniqueIdKey = 'vx_unique_id';
+-
+-Future<bool> validateLicence(Licence licence, String uniqueId) async {
+-  final deviceInfo = await getConstDeviceInfo(uniqueId);
+-
+-  // Verify device info hash matches
+-  if (deviceInfo.hash() != licence.deviceInfoHash) {
+-    return false;
+-  }
+-
+-  // if licence has expiration, the licence is not valid
+-  if (licence.expiresAt != null) {
+-    return false;
+-  }
+-
+-  // Verify the signature using Ed25519
+-  try {
+-    // Decode the public key from base64
+-    final publicKeyBytes = base64Decode(publicKey);
+-
+-    // For Ed25519, the public key is typically 32 bytes
+-    // The base64 decoded key contains ASN.1 DER encoding, extract the actual 32-byte key
+-    // For Ed25519 public key in X.509 SubjectPublicKeyInfo format:
+-    // The last 32 bytes are the actual Ed25519 public key
+-    final ed25519PublicKeyBytes = publicKeyBytes.sublist(
+-      publicKeyBytes.length - 32,
+-    );
+-
+-    // Create the payload that was signed
+-    final payload = <String, dynamic>{
+-      'deviceInfoHash': licence.deviceInfoHash,
+-      'userId': licence.userId,
+-    };
+-    if (licence.expiresAt != null) {
+-      payload['expiresAt'] = licence.expiresAt!.millisecondsSinceEpoch ~/ 1000;
+-    }
+-
+-    // Encode the payload as JSON (same as in TypeScript)
+-    final payloadJson = jsonEncode(payload);
+-    final payloadBytes = utf8.encode(payloadJson);
+-
+-    // Decode the signature from base64
+-    final signatureBytes = base64Decode(licence.signature);
+-
+-    // Verify the signature
+-    // Note: You'll need to add a cryptography package that supports Ed25519
+-    // For now, we'll use a placeholder that needs to be implemented
+-    final isValid = await _verifyEd25519Signature(
+-      message: payloadBytes,
+-      signature: signatureBytes,
+-      publicKey: ed25519PublicKeyBytes,
+-    );
+-
+-    return isValid;
+-  } catch (e) {
+-    // If signature verification fails for any reason, return false
+-    return false;
+-  }
+-}
+-
+-/// Verifies an Ed25519 signature
+-///
+-/// This function verifies that the [signature] was created by signing [message]
+-/// with the private key corresponding to [publicKey].
+-///
+-/// Returns true if the signature is valid, false otherwise.
+-Future<bool> _verifyEd25519Signature({
+-  required List<int> message,
+-  required List<int> signature,
+-  required List<int> publicKey,
+-}) async {
+-  try {
+-    // Create Ed25519 algorithm instance
+-    final algorithm = Ed25519();
+-
+-    // Create public key object
+-    final publicKeyObj = SimplePublicKey(publicKey, type: KeyPairType.ed25519);
+-
+-    // Create signature object
+-    final signatureObj = Signature(signature, publicKey: publicKeyObj);
+-
+-    // Verify the signature
+-    final isValid = await algorithm.verify(message, signature: signatureObj);
+-
+-    return isValid;
+-  } catch (e) {
+-    // If verification fails for any reason, return false
+-    return false;
+-  }
+-}
+-
+-class Licence {
+-  final String deviceInfoHash;
+-  final String userId;
+-  // null means no expiration
+-  final DateTime? expiresAt;
+-  final String signature;
+-
+-  Licence({
+-    required this.deviceInfoHash,
+-    required this.userId,
+-    required this.signature,
+-    this.expiresAt,
+-  });
+-
+-  factory Licence.fromJson(Map<String, dynamic> json) {
+-    return Licence(
+-      deviceInfoHash: json['deviceInfoHash'],
+-      userId: json['userId'],
+-      signature: json['signature'],
+-      expiresAt: json['expiresAt'] != null
+-          ? DateTime.fromMillisecondsSinceEpoch(
+-              (json['expiresAt'] as int) * 1000,
+-            )
+-          : null,
+-    );
+-  }
+-}
+-
+-Future<ConstantDeviceInfo> getConstDeviceInfo(String uniqueId) async {
+-  final deviceInfo = await DeviceInfoPlugin().deviceInfo;
+-  switch (deviceInfo) {
+-    case AndroidDeviceInfo():
+-      return ConstantAndroidDeviceInfo.fromAndroidDeviceInfo(
+-        deviceInfo,
+-        uniqueId,
+-      );
+-    case IosDeviceInfo():
+-      return ConstantIosDeviceInfo.fromIosDeviceInfo(deviceInfo, uniqueId);
+-    case WindowsDeviceInfo():
+-      return ConstantWindowsDeviceInfo.fromWindowsDeviceInfo(
+-        deviceInfo,
+-        uniqueId,
+-      );
+-    case MacOsDeviceInfo():
+-      return ConstantMacOsDeviceInfo.fromMacOsDeviceInfo(deviceInfo, uniqueId);
+-    case LinuxDeviceInfo():
+-      return ConstantLinuxDeviceInfo.fromLinuxDeviceInfo(deviceInfo, uniqueId);
+-    default:
+-      throw Exception('Unsupported device');
+-  }
+-}
+-
+-abstract class ConstantDeviceInfo {
+-  String get vxUniqueId;
+-  // a hash of all fields
+-  String hash();
+-}
+-
+-/// Contains only the constant fields from AndroidDeviceInfo that do not change
+-/// over time (hardware/build-time properties).
+-class ConstantAndroidDeviceInfo implements ConstantDeviceInfo {
+-  const ConstantAndroidDeviceInfo({
+-    required this.vxUniqueId,
+-    required this.board,
+-    required this.brand,
+-    required this.device,
+-    required this.hardware,
+-    required this.host,
+-    required this.manufacturer,
+-    required this.model,
+-    required this.product,
+-    required this.serialNumber,
+-    required this.isPhysicalDevice,
+-    required this.isLowRamDevice,
+-    required this.physicalRamSize,
+-    required this.supported32BitAbis,
+-    required this.supported64BitAbis,
+-    required this.supportedAbis,
+-  });
+-
+-  @override
+-  final String vxUniqueId;
+-
+-  /// The name of the underlying board, like "goldfish".
+-  final String board;
+-
+-  /// The consumer-visible brand with which the product/hardware will be associated, if any.
+-  final String brand;
+-
+-  /// The name of the industrial design.
+-  final String device;
+-
+-  /// The name of the hardware (from the kernel command line or /proc).
+-  final String hardware;
+-
+-  /// Hostname.
+-  final String host;
+-
+-  /// The manufacturer of the product/hardware.
+-  final String manufacturer;
+-
+-  /// The end-user-visible name for the end product.
+-  final String model;
+-
+-  /// The name of the overall product.
+-  final String product;
+-
+-  /// Hardware serial number of the device, if available
+-  final String serialNumber;
+-
+-  /// `false` if the application is running in an emulator, `true` otherwise.
+-  final bool isPhysicalDevice;
+-
+-  /// `true` if the application is running on a low-RAM device, `false` otherwise.
+-  final bool isLowRamDevice;
+-
+-  /// Total physical RAM size of the device in megabytes
+-  final int physicalRamSize;
+-
+-  /// An ordered list of 32 bit ABIs supported by this device.
+-  final List<String> supported32BitAbis;
+-
+-  /// An ordered list of 64 bit ABIs supported by this device.
+-  final List<String> supported64BitAbis;
+-
+-  /// An ordered list of ABIs supported by this device.
+-  final List<String> supportedAbis;
+-
+-  /// Creates a ConstantAndroidDeviceInfo from an AndroidDeviceInfo instance,
+-  /// extracting only the constant fields.
+-  factory ConstantAndroidDeviceInfo.fromAndroidDeviceInfo(
+-    AndroidDeviceInfo deviceInfo,
+-    String uniqueId,
+-  ) {
+-    return ConstantAndroidDeviceInfo(
+-      vxUniqueId: uniqueId,
+-      board: deviceInfo.board,
+-      brand: deviceInfo.brand,
+-      device: deviceInfo.device,
+-      hardware: deviceInfo.hardware,
+-      host: deviceInfo.host,
+-      manufacturer: deviceInfo.manufacturer,
+-      model: deviceInfo.model,
+-      product: deviceInfo.product,
+-      serialNumber: deviceInfo.serialNumber,
+-      isPhysicalDevice: deviceInfo.isPhysicalDevice,
+-      isLowRamDevice: deviceInfo.isLowRamDevice,
+-      physicalRamSize: deviceInfo.physicalRamSize,
+-      supported32BitAbis: List<String>.unmodifiable(
+-        deviceInfo.supported32BitAbis,
+-      ),
+-      supported64BitAbis: List<String>.unmodifiable(
+-        deviceInfo.supported64BitAbis,
+-      ),
+-      supportedAbis: List<String>.unmodifiable(deviceInfo.supportedAbis),
+-    );
+-  }
+-
+-  @override
+-  String hash() {
+-    final buffer = StringBuffer();
+-    buffer.write(vxUniqueId);
+-    buffer.write(board);
+-    buffer.write(brand);
+-    buffer.write(device);
+-    buffer.write(hardware);
+-    buffer.write(host);
+-    buffer.write(manufacturer);
+-    buffer.write(model);
+-    buffer.write(product);
+-    buffer.write(serialNumber);
+-    buffer.write(isPhysicalDevice);
+-    buffer.write(isLowRamDevice);
+-    buffer.write(physicalRamSize);
+-    buffer.write(supported32BitAbis.join(','));
+-    buffer.write(supported64BitAbis.join(','));
+-    buffer.write(supportedAbis.join(','));
+-    return sha256.convert(utf8.encode(buffer.toString())).toString();
+-  }
+-}
+-
+-/// Contains only the constant fields from IosDeviceInfo that do not change
+-/// over time (hardware/build-time properties).
+-class ConstantIosDeviceInfo implements ConstantDeviceInfo {
+-  const ConstantIosDeviceInfo({
+-    required this.vxUniqueId,
+-    required this.model,
+-    required this.modelName,
+-    this.identifierForVendor,
+-    required this.isPhysicalDevice,
+-    required this.physicalRamSize,
+-    required this.totalDiskSize,
+-    required this.isiOSAppOnMac,
+-    required this.utsname,
+-  });
+-
+-  @override
+-  final String vxUniqueId;
+-
+-  /// Device model according to OS
+-  final String model;
+-
+-  /// Commercial or user-known model name
+-  /// Examples: `iPhone 16 Pro`, `iPad Pro 11-Inch 3`
+-  final String modelName;
+-
+-  /// Unique UUID value identifying the current device.
+-  final String? identifierForVendor;
+-
+-  /// `false` if the application is running in a simulator, `true` otherwise.
+-  final bool isPhysicalDevice;
+-
+-  /// Total physical RAM size of the device in megabytes
+-  final int physicalRamSize;
+-
+-  /// Total disk size in bytes
+-  final int totalDiskSize;
+-
+-  /// Indicates whether the process is an iPhone or iPad app running on a Mac.
+-  final bool isiOSAppOnMac;
+-
+-  /// Operating system information derived from `sys/utsname.h`.
+-  final ConstantIosUtsname utsname;
+-
+-  /// Creates a ConstantIosDeviceInfo from an IosDeviceInfo instance,
+-  /// extracting only the constant fields.
+-  factory ConstantIosDeviceInfo.fromIosDeviceInfo(
+-    IosDeviceInfo deviceInfo,
+-    String uniqueId,
+-  ) {
+-    return ConstantIosDeviceInfo(
+-      vxUniqueId: uniqueId,
+-      model: deviceInfo.model,
+-      modelName: deviceInfo.modelName,
+-      identifierForVendor: deviceInfo.identifierForVendor,
+-      isPhysicalDevice: deviceInfo.isPhysicalDevice,
+-      physicalRamSize: deviceInfo.physicalRamSize,
+-      totalDiskSize: deviceInfo.totalDiskSize,
+-      isiOSAppOnMac: deviceInfo.isiOSAppOnMac,
+-      utsname: ConstantIosUtsname.fromIosUtsname(deviceInfo.utsname),
+-    );
+-  }
+-
+-  @override
+-  String hash() {
+-    final buffer = StringBuffer();
+-    buffer.write(vxUniqueId);
+-    buffer.write(model);
+-    buffer.write(modelName);
+-    buffer.write(identifierForVendor ?? '');
+-    buffer.write(isPhysicalDevice);
+-    buffer.write(physicalRamSize);
+-    buffer.write(totalDiskSize);
+-    buffer.write(isiOSAppOnMac);
+-    buffer.write(utsname.sysname);
+-    buffer.write(utsname.nodename);
+-    buffer.write(utsname.machine);
+-    return sha256.convert(utf8.encode(buffer.toString())).toString();
+-  }
+-}
+-
+-/// Contains only the constant fields from IosUtsname that do not change
+-/// over time (hardware properties).
+-class ConstantIosUtsname {
+-  const ConstantIosUtsname({
+-    required this.sysname,
+-    required this.nodename,
+-    required this.machine,
+-  });
+-
+-  /// Operating system name.
+-  final String sysname;
+-
+-  /// Network node name.
+-  final String nodename;
+-
+-  /// Hardware type (e.g. 'iPhone7,1' for iPhone 6 Plus).
+-  final String machine;
+-
+-  /// Creates a ConstantIosUtsname from an IosUtsname instance,
+-  /// extracting only the constant fields (excluding release and version which change with OS updates).
+-  factory ConstantIosUtsname.fromIosUtsname(IosUtsname utsname) {
+-    return ConstantIosUtsname(
+-      sysname: utsname.sysname,
+-      nodename: utsname.nodename,
+-      machine: utsname.machine,
+-    );
+-  }
+-}
+-
+-/// Contains only the constant fields from WindowsDeviceInfo that do not change
+-/// over time (hardware/build-time properties).
+-class ConstantWindowsDeviceInfo implements ConstantDeviceInfo {
+-  const ConstantWindowsDeviceInfo({
+-    required this.vxUniqueId,
+-    required this.numberOfCores,
+-    required this.systemMemoryInMegabytes,
+-    required this.platformId,
+-    required this.productType,
+-    required this.suitMask,
+-    required this.reserved,
+-    required this.digitalProductId,
+-    required this.editionId,
+-    required this.installDate,
+-    required this.productId,
+-    required this.productName,
+-    required this.deviceId,
+-  });
+-
+-  @override
+-  final String vxUniqueId;
+-
+-  /// Number of CPU cores on the local machine
+-  final int numberOfCores;
+-
+-  /// The physically installed memory in the computer.
+-  /// This may not be the same as available memory.
+-  final int systemMemoryInMegabytes;
+-
+-  /// The operating system platform. For Win32 on NT-based operating systems,
+-  /// RtlGetVersion returns the value `VER_PLATFORM_WIN32_NT`.
+-  final int platformId;
+-
+-  /// The product type. This member contains additional information about the
+-  /// system.
+-  final int productType;
+-
+-  /// The product suites available on the system.
+-  final int suitMask;
+-
+-  /// Reserved for future use.
+-  final int reserved;
+-
+-  /// Value of `HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows
+-  /// NT\CurrentVersion\DigitalProductId` registry key.
+-  final Uint8List digitalProductId;
+-
+-  /// Value of `HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows
+-  /// NT\CurrentVersion\EditionID` registry key.
+-  final String editionId;
+-
+-  /// Value of `HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows
+-  /// NT\CurrentVersion\InstallDate` registry key.
+-  final DateTime installDate;
+-
+-  /// Displayed as "Product ID" in Windows Settings. Value of the
+-  /// `HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows
+-  /// NT\CurrentVersion\ProductId` registry key. For example:
+-  /// `00000-00000-0000-AAAAA`.
+-  final String productId;
+-
+-  /// Value of `HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows
+-  /// NT\CurrentVersion\ProductName` registry key. For example: `Windows 10 Home
+-  /// Single Language`.
+-  final String productName;
+-
+-  /// Displayed as "Device ID" in Windows Settings. Value of
+-  /// `HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\SQMClient\MachineId` registry key.
+-  final String deviceId;
+-
+-  /// Creates a ConstantWindowsDeviceInfo from a WindowsDeviceInfo instance,
+-  /// extracting only the constant fields.
+-  factory ConstantWindowsDeviceInfo.fromWindowsDeviceInfo(
+-    WindowsDeviceInfo deviceInfo,
+-    String uniqueId,
+-  ) {
+-    return ConstantWindowsDeviceInfo(
+-      vxUniqueId: uniqueId,
+-      numberOfCores: deviceInfo.numberOfCores,
+-      systemMemoryInMegabytes: deviceInfo.systemMemoryInMegabytes,
+-      platformId: deviceInfo.platformId,
+-      productType: deviceInfo.productType,
+-      suitMask: deviceInfo.suitMask,
+-      reserved: deviceInfo.reserved,
+-      digitalProductId: deviceInfo.digitalProductId,
+-      editionId: deviceInfo.editionId,
+-      installDate: deviceInfo.installDate,
+-      productId: deviceInfo.productId,
+-      productName: deviceInfo.productName,
+-      deviceId: deviceInfo.deviceId,
+-    );
+-  }
+-
+-  @override
+-  String hash() {
+-    final buffer = StringBuffer();
+-    buffer.write(vxUniqueId);
+-    buffer.write(numberOfCores);
+-    buffer.write(systemMemoryInMegabytes);
+-    buffer.write(platformId);
+-    buffer.write(productType);
+-    buffer.write(suitMask);
+-    buffer.write(reserved);
+-    buffer.write(digitalProductId);
+-    buffer.write(editionId);
+-    buffer.write(installDate.millisecondsSinceEpoch);
+-    buffer.write(productId);
+-    buffer.write(productName);
+-    buffer.write(deviceId);
+-    return sha256.convert(utf8.encode(buffer.toString())).toString();
+-  }
+-}
+-
+-/// Contains only the constant fields from MacOsDeviceInfo that do not change
+-/// over time (hardware/build-time properties).
+-class ConstantMacOsDeviceInfo implements ConstantDeviceInfo {
+-  const ConstantMacOsDeviceInfo({
+-    required this.vxUniqueId,
+-    required this.arch,
+-    required this.model,
+-    required this.modelName,
+-    required this.memorySize,
+-    required this.cpuFrequency,
+-    this.systemGUID,
+-  });
+-
+-  @override
+-  final String vxUniqueId;
+-
+-  /// Machine cpu architecture
+-  /// Note, that on Apple Silicon Macs can return `x86_64` if app runs via Rosetta
+-  final String arch;
+-
+-  /// Device model identifier
+-  /// Examples: `MacBookPro18,3`, `Mac16,2`.
+-  final String model;
+-
+-  /// Device model name
+-  /// Examples: `MacBook Pro (16-inch, 2021)`, `iMac (24-inch, 2024)`.
+-  final String modelName;
+-
+-  /// Machine's memory size
+-  final int memorySize;
+-
+-  /// Device CPU Frequency
+-  final int cpuFrequency;
+-
+-  /// Device GUID
+-  final String? systemGUID;
+-
+-  /// Creates a ConstantMacOsDeviceInfo from a MacOsDeviceInfo instance,
+-  /// extracting only the constant fields.
+-  factory ConstantMacOsDeviceInfo.fromMacOsDeviceInfo(
+-    MacOsDeviceInfo deviceInfo,
+-    String uniqueId,
+-  ) {
+-    return ConstantMacOsDeviceInfo(
+-      vxUniqueId: uniqueId,
+-      arch: deviceInfo.arch,
+-      model: deviceInfo.model,
+-      modelName: deviceInfo.modelName,
+-      memorySize: deviceInfo.memorySize,
+-      cpuFrequency: deviceInfo.cpuFrequency,
+-      systemGUID: deviceInfo.systemGUID,
+-    );
+-  }
+-
+-  @override
+-  String hash() {
+-    final buffer = StringBuffer();
+-    buffer.write(vxUniqueId);
+-    buffer.write(arch);
+-    buffer.write(model);
+-    buffer.write(modelName);
+-    buffer.write(memorySize);
+-    buffer.write(cpuFrequency);
+-    buffer.write(systemGUID ?? '');
+-    return sha256.convert(utf8.encode(buffer.toString())).toString();
+-  }
+-}
+-
+-/// Contains only the constant fields from LinuxDeviceInfo that do not change
+-/// over time (hardware/build-time properties).
+-class ConstantLinuxDeviceInfo implements ConstantDeviceInfo {
+-  const ConstantLinuxDeviceInfo({
+-    required this.vxUniqueId,
+-    required this.name,
+-    required this.id,
+-    this.idLike,
+-    this.variantId,
+-    this.buildId,
+-    this.machineId,
+-  });
+-
+-  @override
+-  final String vxUniqueId;
+-
+-  /// A string identifying the operating system, without a version component,
+-  /// and suitable for presentation to the user.
+-  /// Examples: 'Fedora', 'Debian GNU/Linux'.
+-  final String name;
+-
+-  /// A lower-case string identifying the operating system, excluding any
+-  /// version information and suitable for processing by scripts or usage in
+-  /// generated filenames.
+-  /// Examples: 'fedora', 'debian'.
+-  final String id;
+-
+-  /// A space-separated list of operating system identifiers in the same syntax
+-  /// as the [id] value. It lists identifiers of operating systems that are
+-  /// closely related to the local operating system in regards to packaging
+-  /// and programming interfaces.
+-  /// Examples: an operating system with [id] 'centos', would list 'rhel' and
+-  /// 'fedora', and an operating system with [id] 'ubuntu' would list 'debian'.
+-  final List<String>? idLike;
+-
+-  /// A lower-case string identifying a specific variant or edition of the
+-  /// operating system. This may be interpreted in order to determine a
+-  /// divergent default configuration.
+-  /// Examples: 'server', 'embedded'.
+-  final String? variantId;
+-
+-  /// A string uniquely identifying the system image used as the origin for a
+-  /// distribution (it is not updated with system updates). The field can be
+-  /// identical between different [versionId]s as `buildId` is an only a unique
+-  /// identifier to a specific version.
+-  /// Examples: '2013-03-20.3', '201303203'.
+-  final String? buildId;
+-
+-  /// A unique machine ID of the local system that is set during installation or
+-  /// boot. The machine ID is hexadecimal, 32-character, lowercase ID. When
+-  /// decoded from hexadecimal, this corresponds to a 16-byte/128-bit value.
+-  final String? machineId;
+-
+-  /// Creates a ConstantLinuxDeviceInfo from a LinuxDeviceInfo instance,
+-  /// extracting only the constant fields.
+-  factory ConstantLinuxDeviceInfo.fromLinuxDeviceInfo(
+-    LinuxDeviceInfo deviceInfo,
+-    String uniqueId,
+-  ) {
+-    return ConstantLinuxDeviceInfo(
+-      vxUniqueId: uniqueId,
+-      name: deviceInfo.name,
+-      id: deviceInfo.id,
+-      idLike: deviceInfo.idLike != null
+-          ? List<String>.unmodifiable(deviceInfo.idLike!)
+-          : null,
+-      variantId: deviceInfo.variantId,
+-      buildId: deviceInfo.buildId,
+-      machineId: deviceInfo.machineId,
+-    );
+-  }
+-
+-  @override
+-  String hash() {
+-    final buffer = StringBuffer();
+-    buffer.write(vxUniqueId);
+-    buffer.write(name);
+-    buffer.write(id);
+-    buffer.write(idLike?.join(',') ?? '');
+-    buffer.write(variantId ?? '');
+-    buffer.write(buildId ?? '');
+-    buffer.write(machineId ?? '');
+-    return sha256.convert(utf8.encode(buffer.toString())).toString();
+-  }
+-}
+diff --git a/lib/utils/backup_service.dart b/lib/utils/backup_service.dart
+index 2451020..439be78 100644
+--- a/lib/utils/backup_service.dart
++++ b/lib/utils/backup_service.dart
+@@ -57,7 +57,8 @@ class BackupSerevice extends ChangeNotifier {
+   final DatabaseProvider databaseProvider;
+   final SyncService _syncService;
+ 
+-  bool get canUpload => _authProvider.state.user?.pro ?? false;
++  // [ad-free fork] 云备份对所有用户开放，去除 Pro 门控。
++  bool get canUpload => true;
+   String get _userId => _authProvider.state.user?.id ?? '';
+   bool uploading = false;
+   bool restoring = false;
+diff --git a/lib/utils/webdav_client.dart b/lib/utils/webdav_client.dart
+new file mode 100644
+index 0000000..0554f15
+--- /dev/null
++++ b/lib/utils/webdav_client.dart
+@@ -0,0 +1,124 @@
++// Copyright (C) 2026 5V Network LLC <5vnetwork@proton.me>
++//
++// This program is free software: you can redistribute it and/or modify
++// it under the terms of the GNU General Public License as published by
++// the Free Software Foundation, either version 3 of the License, or
++// (at your option) any later version.
++
++import 'dart:convert';
++
++import 'package:http/http.dart' as http;
++
++/// A minimal WebDAV client sufficient for uploading/list/downloading backup
++/// files. Uses HTTP Basic auth, which is what most WebDAV servers accept.
++class WebDavException implements Exception {
++  final String message;
++  final int? statusCode;
++
++  WebDavException(this.message, {this.statusCode});
++
++  @override
++  String toString() =>
++      statusCode == null ? 'WebDAV: $message' : 'WebDAV $statusCode: $message';
++}
++
++class WebDavClient {
++  WebDavClient({
++    required this.baseUrl,
++    required this.username,
++    required this.password,
++  });
++
++  /// Full URL of the directory that holds backups, e.g.
++  /// https://dav.example.com/vx-backups/
++  final String baseUrl;
++  final String username;
++  final String password;
++
++  final http.Client _httpClient = http.Client();
++
++  Map<String, String> get _authHeaders => {
++    'Authorization': 'Basic ${base64Encode(utf8.encode('$username:$password'))}',
++  };
++
++  Uri _uri([String path = '']) {
++    final base = baseUrl.endsWith('/') ? baseUrl : '$baseUrl/';
++    return Uri.parse('$base$path');
++  }
++
++  Future<http.StreamedResponse> _send(
++    String method,
++    Uri uri, {
++    Map<String, String>? extraHeaders,
++    List<int>? body,
++  }) async {
++    final request = http.Request(method, uri);
++    request.headers.addAll(_authHeaders);
++    if (extraHeaders != null) request.headers.addAll(extraHeaders);
++    if (body != null) request.bodyBytes = body;
++    return _httpClient.send(request);
++  }
++
++  /// Verifies that the directory is reachable and credentials are accepted.
++  /// A successful WebDAV PROPFIND returns 207 (or 200 on some servers).
++  Future<void> testConnection() async {
++    final resp = await _send(
++      'PROPFIND',
++      _uri(),
++      extraHeaders: {'Depth': '0'},
++    );
++    await resp.stream.drain();
++    final code = resp.statusCode;
++    if (code != 200 && code != 207) {
++      throw WebDavException('连接失败，请检查地址与账号密码', statusCode: code);
++    }
++  }
++
++  /// Uploads [bytes] to [fileName] inside the configured directory.
++  Future<void> uploadFile(String fileName, List<int> bytes) async {
++    final resp = await _send('PUT', _uri(fileName), body: bytes);
++    await resp.stream.drain();
++    final code = resp.statusCode;
++    if (code < 200 || code >= 300) {
++      throw WebDavException('上传失败', statusCode: code);
++    }
++  }
++
++  /// Downloads the file with the given name. Returns its raw bytes.
++  Future<List<int>> downloadFile(String fileName) async {
++    final resp = await _send('GET', _uri(fileName));
++    final bytes = await resp.stream.toBytes();
++    final code = resp.statusCode;
++    if (code < 200 || code >= 300) {
++      throw WebDavException('下载失败', statusCode: code);
++    }
++    return bytes;
++  }
++
++  /// Lists backup file names (.db) in the configured directory, newest first.
++  /// Filenames produced by this app are ISO timestamps, so lexical descending
++  /// order matches chronological order.
++  Future<List<String>> listBackups() async {
++    final resp = await _send(
++      'PROPFIND',
++      _uri(),
++      extraHeaders: {'Depth': '1'},
++    );
++    final body = await resp.stream.bytesToString();
++    final code = resp.statusCode;
++    if (code != 200 && code != 207) {
++      throw WebDavException('列目录失败', statusCode: code);
++    }
++
++    final names = <String>[];
++    final href = RegExp(r'<(?:\w+:)?href>([^<]*)</(?:\w+:)?href>');
++    for (final match in href.allMatches(body)) {
++      var value = match.group(1) ?? '';
++      value = value.split('?').first;
++      var name = Uri.decodeComponent(value.split('/').last);
++      if (name.endsWith('.db')) names.add(name);
++    }
++    names.sort((a, b) => b.compareTo(a));
++    return names;
++  }
++}
+diff --git a/lib/widgets/outbound_handler_form/outbound_handler_form.dart b/lib/widgets/outbound_handler_form/outbound_handler_form.dart
+index a9bcd19..2d1a567 100644
+--- a/lib/widgets/outbound_handler_form/outbound_handler_form.dart
++++ b/lib/widgets/outbound_handler_form/outbound_handler_form.dart
+@@ -82,8 +82,6 @@ import 'package:vx/widgets/add_button.dart';
+ import 'package:vx/widgets/delete_menu_anchor.dart';
+ import 'package:vx/widgets/form_container.dart';
+ import 'package:vx/widgets/form_dialog.dart';
+-import 'package:vx/widgets/pro_icon.dart';
+-import 'package:vx/widgets/pro_promotion.dart';
+ import 'package:vx/widgets/text_divider.dart';
+ part 'transport.dart';
+ part 'transport_header.dart';
+diff --git a/lib/widgets/outbound_handler_form/realm_config.dart b/lib/widgets/outbound_handler_form/realm_config.dart
+index 0a26066..d80d3d2 100644
+--- a/lib/widgets/outbound_handler_form/realm_config.dart
++++ b/lib/widgets/outbound_handler_form/realm_config.dart
+@@ -157,10 +157,7 @@ class _HysteriaRealmConfigState extends State<HysteriaRealmConfig> {
+   }
+ 
+   Future<void> _generateRealmUrl(String host, {required bool proOnly}) async {
+-    if (proOnly && context.read<AuthBloc>().state.user?.isProUser != true) {
+-      showProPromotionDialog(context);
+-      return;
+-    }
++    // [ad-free fork] 所有用户视为 Pro，不再弹出购买推广。
+     final deviceId = context.read<SharedPreferences>().uniqueDeviceId;
+     String? rendezvousPassword;
+     if (host == defaultRealmRendezvousHost) {
+@@ -222,17 +219,11 @@ class _HysteriaRealmConfigState extends State<HysteriaRealmConfig> {
+                           child: Text(publicRealmRendezvousHost),
+                         ),
+                         MenuItemButton(
+-                          onPressed:
+-                              context.read<AuthBloc>().state.user?.isProUser !=
+-                                  true
+-                              ? null
+-                              : () => _generateRealmUrl(
+-                                  defaultRealmRendezvousHost,
+-                                  proOnly: true,
+-                                ),
+-                          child: AppendProIcon(
+-                            child: Text(defaultRealmRendezvousHost),
++                          onPressed: () => _generateRealmUrl(
++                            defaultRealmRendezvousHost,
++                            proOnly: true,
+                           ),
++                          child: Text(defaultRealmRendezvousHost),
+                         ),
+                       ],
+                       builder: (context, controller, child) => TextButton(
+diff --git a/lib/widgets/pro_icon.dart b/lib/widgets/pro_icon.dart
+deleted file mode 100644
+index 1378425..0000000
+--- a/lib/widgets/pro_icon.dart
++++ /dev/null
+@@ -1,49 +0,0 @@
+-// Copyright (C) 2026 5V Network LLC <5vnetwork@proton.me>
+-//
+-// This program is free software: you can redistribute it and/or modify
+-// it under the terms of the GNU General Public License as published by
+-// the Free Software Foundation, either version 3 of the License, or
+-// (at your option) any later version.
+-//
+-// This program is distributed in the hope that it will be useful,
+-// but WITHOUT ANY WARRANTY; without even the implied warranty of
+-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-// GNU General Public License for more details.
+-//
+-// You should have received a copy of the GNU General Public License
+-// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-
+-import 'package:flutter/material.dart';
+-import 'package:vx/l10n/app_localizations.dart';
+-import 'package:vx/theme.dart';
+-
+-const proIcon = Icon(Icons.stars_rounded, color: XBlue);
+-const proIconExtraSmall = Icon(Icons.stars_rounded, color: XBlue, size: 16);
+-const proIconSmall = Icon(Icons.stars_rounded, color: XBlue, size: 18);
+-const largeProIcon = Icon(Icons.stars_rounded, color: XBlue, size: 32);
+-
+-class AppendProIcon extends StatelessWidget {
+-  const AppendProIcon({super.key, required this.child});
+-  final Widget child;
+-
+-  @override
+-  Widget build(BuildContext context) {
+-    return Row(children: [child, const SizedBox(width: 4), proIconSmall]);
+-  }
+-}
+-
+-class ActivatedIcon extends StatelessWidget {
+-  const ActivatedIcon({super.key});
+-
+-  @override
+-  Widget build(BuildContext context) {
+-    return Chip(
+-      avatar: const Icon(Icons.verified_user_rounded, color: XBlue),
+-      label: Text(
+-        AppLocalizations.of(context)!.activated,
+-        style: Theme.of(context).textTheme.bodySmall,
+-      ),
+-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+-    );
+-  }
+-}
+diff --git a/lib/widgets/pro_promotion.dart b/lib/widgets/pro_promotion.dart
+deleted file mode 100644
+index de7c182..0000000
+--- a/lib/widgets/pro_promotion.dart
++++ /dev/null
+@@ -1,615 +0,0 @@
+-// Copyright (C) 2026 5V Network LLC <5vnetwork@proton.me>
+-//
+-// This program is free software: you can redistribute it and/or modify
+-// it under the terms of the GNU General Public License as published by
+-// the Free Software Foundation, either version 3 of the License, or
+-// (at your option) any later version.
+-//
+-// This program is distributed in the hope that it will be useful,
+-// but WITHOUT ANY WARRANTY; without even the implied warranty of
+-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+-// GNU General Public License for more details.
+-//
+-// You should have received a copy of the GNU General Public License
+-// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-
+-import 'dart:io';
+-
+-import 'package:flutter/cupertino.dart';
+-import 'package:flutter/foundation.dart';
+-import 'package:flutter/material.dart';
+-import 'package:flutter/services.dart';
+-import 'package:flutter_common/common.dart';
+-import 'package:gap/gap.dart';
+-import 'package:go_router/go_router.dart';
+-import 'package:in_app_purchase/in_app_purchase.dart';
+-import 'package:pasteboard/pasteboard.dart';
+-import 'package:provider/provider.dart';
+-import 'package:vx/common/common.dart';
+-import 'package:vx/l10n/app_localizations.dart';
+-import 'package:url_launcher/url_launcher.dart';
+-import 'package:vx/app/layout_provider.dart';
+-import 'package:vx/auth/auth_bloc.dart';
+-import 'package:vx/iap/pro.dart';
+-import 'package:vx/main.dart';
+-import 'package:vx/utils/logger.dart';
+-import 'package:vx/widgets/pro_icon.dart';
+-
+-final useStripe =
+-    Platform.isWindows ||
+-    (androidApkRelease) ||
+-    appFlavor == "pkg" ||
+-    Platform.isLinux;
+-void showProPromotionDialog(
+-  BuildContext context, {
+-  bool showTitle = true,
+-}) async {
+-  if (Platform.isIOS) {
+-    if (appFlavor == 'cn') {
+-      showDialog(
+-        context: context,
+-        builder: (context) => AlertDialog(
+-          title: Text(AppLocalizations.of(context)!.visitWebsiteToPurchasePro),
+-          actions: [
+-            TextButton(
+-              onPressed: () => Navigator.of(context).pop(),
+-              child: Text(AppLocalizations.of(context)!.close),
+-            ),
+-          ],
+-        ),
+-      );
+-    }
+-  }
+-
+-  if (Provider.of<MyLayout>(context, listen: false).isCompact) {
+-    Navigator.of(context, rootNavigator: true).push(
+-      CupertinoPageRoute(
+-        builder: (context) => Scaffold(
+-          appBar: AppBar(title: largeProIcon),
+-          body: Padding(
+-            padding: const EdgeInsets.all(16),
+-            child: !useStripe
+-                ? IAPPurchase(showTitle: showTitle)
+-                : const ProPromotion(),
+-          ),
+-        ),
+-      ),
+-    );
+-    // showBottomSheet(context: context, builder: (context) => ProPromotion());
+-  } else {
+-    showDialog(
+-      context: context,
+-      barrierDismissible: useStripe ? true : false,
+-      builder: (context) => AlertDialog(
+-        title: largeProIcon,
+-        actions: [
+-          if (!useStripe)
+-            TextButton(
+-              onPressed: () {
+-                Navigator.of(context).pop();
+-              },
+-              child: Text(AppLocalizations.of(context)!.cancel),
+-            ),
+-        ],
+-        content: !useStripe
+-            ? IAPPurchase(showTitle: showTitle)
+-            : const ProPromotion(),
+-      ),
+-    );
+-  }
+-}
+-
+-const proPurchaseUrl = kDebugMode
+-    ? 'http://localhost:3000/zh#pro'
+-    : 'https://vx.5vnetwork.com/zh#pro';
+-
+-const proPaymentLink = false
+-    ? 'https://buy.stripe.com/test_3cIaEZ0CF5g74EnfWrdIA00'
+-    : 'https://buy.stripe.com/aFa3cw7WA54zc1PdSI67S01';
+-
+-const maxPaymentLink = false
+-    ? 'https://buy.stripe.com/test_14A9AMeZq2Bn0HL2BJ7N600'
+-    : 'https://buy.stripe.com/eVqfZi1ycfJd4zn4i867S06';
+-
+-Uri getProPaymentLink(String email, String clientReferenceId) {
+-  String url = proPaymentLink;
+-  if (email.isNotEmpty) {
+-    url += '?prefilled_email=${Uri.encodeComponent(email)}';
+-  }
+-  if (clientReferenceId.isNotEmpty) {
+-    url += '&client_reference_id=${Uri.encodeComponent(clientReferenceId)}';
+-  }
+-  return Uri.parse(url);
+-}
+-
+-Uri getMaxPaymentLink(String email, String clientReferenceId) {
+-  String url = maxPaymentLink;
+-  if (email.isNotEmpty) {
+-    url += '?prefilled_email=${Uri.encodeComponent(email)}';
+-  }
+-  if (clientReferenceId.isNotEmpty) {
+-    url += '&client_reference_id=${Uri.encodeComponent(clientReferenceId)}';
+-  }
+-  return Uri.parse(url);
+-}
+-
+-const price = '¥30';
+-
+-class ProPromotion extends StatelessWidget {
+-  const ProPromotion({super.key});
+-
+-  void _onPressed(BuildContext context) {
+-    final user = context.read<AuthBloc>().state.user;
+-    final uri = user != null
+-        ? getProPaymentLink(user.email, user.id)
+-        : Uri.parse(proPaymentLink);
+-    launchUrl(uri);
+-  }
+-
+-  @override
+-  Widget build(BuildContext context) {
+-    return ConstrainedBox(
+-      constraints: const BoxConstraints(maxWidth: 400),
+-      child: Column(
+-        mainAxisSize: MainAxisSize.min,
+-        crossAxisAlignment: CrossAxisAlignment.start,
+-        children: [
+-          Text(
+-            AppLocalizations.of(context)!.proFeatureDescription,
+-            style: Theme.of(context).textTheme.titleMedium,
+-          ),
+-          const Gap(10),
+-          Row(
+-            children: [
+-              Expanded(
+-                child: BuyLifeTimeCard(
+-                  onPressed: _onPressed,
+-                  title: 'Pro',
+-                  price: price,
+-                  description: AppLocalizations.of(
+-                    context,
+-                  )!.becomePermanentProDescription,
+-                ),
+-              ),
+-              const Expanded(child: SizedBox()),
+-            ],
+-          ),
+-          const Gap(10),
+-          Row(
+-            children: [
+-              TextButton(
+-                onPressed: () {
+-                  while (Navigator.of(context).canPop()) {
+-                    Navigator.of(context).pop();
+-                  }
+-                  context.go('/setting/account');
+-                },
+-                child: Text(AppLocalizations.of(context)!.tryPro),
+-              ),
+-              Text(
+-                AppLocalizations.of(context)!.newUserProTrial,
+-                style: Theme.of(context).textTheme.bodySmall,
+-              ),
+-            ],
+-          ),
+-        ],
+-      ),
+-    );
+-  }
+-}
+-
+-class BuyLifeTimeCard extends StatelessWidget {
+-  const BuyLifeTimeCard({
+-    super.key,
+-    required this.onPressed,
+-    required this.title,
+-    required this.price,
+-    required this.description,
+-  });
+-  final Function(BuildContext) onPressed;
+-  final String title;
+-  final String price;
+-  final String description;
+-  @override
+-  Widget build(BuildContext context) {
+-    return Card.outlined(
+-      elevation: 0,
+-      child: Padding(
+-        padding: const EdgeInsets.all(12),
+-        child: Column(
+-          crossAxisAlignment: CrossAxisAlignment.start,
+-          children: [
+-            Text(title, style: Theme.of(context).textTheme.titleMedium),
+-            const Gap(10),
+-            Text(
+-              price,
+-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+-              ),
+-            ),
+-            const Gap(10),
+-            Text(
+-              description,
+-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+-              ),
+-            ),
+-            const Gap(24),
+-            FilledButton.tonal(
+-              onPressed: () {
+-                onPressed(context);
+-              },
+-              child: Text(AppLocalizations.of(context)!.purchase),
+-            ),
+-          ],
+-        ),
+-      ),
+-    );
+-  }
+-}
+-
+-class IAPPurchase extends StatelessWidget {
+-  const IAPPurchase({super.key, this.showTitle = true});
+-  final bool showTitle;
+-
+-  void _onPressed(BuildContext context) async {
+-    final user = context.read<AuthBloc>().state.user;
+-    if (user == null) {
+-      showDialog(
+-        context: context,
+-        builder: (context) => AlertDialog(
+-          title: Text(AppLocalizations.of(context)!.loginBeforePurchase),
+-          actions: [
+-            TextButton(
+-              onPressed: () => Navigator.of(context).pop(),
+-              child: Text(AppLocalizations.of(context)!.close),
+-            ),
+-            TextButton(
+-              onPressed: () => _goLogin(context),
+-              child: Text(AppLocalizations.of(context)!.login),
+-            ),
+-          ],
+-        ),
+-      );
+-      return;
+-    }
+-    final proPurchases = context.read<ProPurchases>();
+-    try {
+-      await proPurchases.buy(proPurchases.products.first, user.id);
+-    } catch (e) {
+-      logger.e('Error on buy: $e');
+-    }
+-  }
+-
+-  void _goLogin(BuildContext context) {
+-    while (Navigator.of(context).canPop()) {
+-      Navigator.of(context).pop();
+-    }
+-    context.go('/setting/account');
+-  }
+-
+-  Widget _ifYouHavePaid(
+-    BuildContext context,
+-    IAPStateWithPurchaseDetail stateWithPurchaseDetail,
+-  ) {
+-    return RichText(
+-      maxLines: 10,
+-      text: TextSpan(
+-        style: Theme.of(context).textTheme.bodySmall,
+-        children: [
+-          TextSpan(
+-            text: AppLocalizations.of(context)!.ifYouHavePaid(
+-              stateWithPurchaseDetail.purchaseDetails.purchaseID ?? '',
+-            ),
+-          ),
+-          WidgetSpan(
+-            child: IconButton(
+-              iconSize: 16,
+-              style: IconButton.styleFrom(
+-                foregroundColor: Theme.of(context).colorScheme.primary,
+-                padding: const EdgeInsets.symmetric(horizontal: 5),
+-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+-                minimumSize: const Size(16, 16),
+-              ),
+-              onPressed: () {
+-                Pasteboard.writeText(
+-                  stateWithPurchaseDetail.purchaseDetails.purchaseID ?? '',
+-                );
+-                rootScaffoldMessengerKey.currentState?.showSnackBar(
+-                  SnackBar(
+-                    content: Text(
+-                      AppLocalizations.of(context)!.copiedToClipboard,
+-                    ),
+-                    duration: const Duration(seconds: 2),
+-                  ),
+-                );
+-              },
+-              icon: const Icon(Icons.copy),
+-            ),
+-          ),
+-        ],
+-      ),
+-    );
+-  }
+-
+-  @override
+-  Widget build(BuildContext context) {
+-    return ConstrainedBox(
+-      constraints: const BoxConstraints(maxWidth: 400),
+-      child: Column(
+-        mainAxisSize: MainAxisSize.min,
+-        crossAxisAlignment: CrossAxisAlignment.start,
+-        children: [
+-          if (showTitle)
+-            Text(
+-              AppLocalizations.of(context)!.proFeatureDescription,
+-              style: Theme.of(context).textTheme.titleMedium,
+-            ),
+-          if (showTitle) const Gap(10),
+-          SizedBox(
+-            width: 400,
+-            child: Consumer<ProPurchases>(
+-              builder: (context, proPurchases, child) {
+-                if (proPurchases.state is IAPStateWithPurchaseDetail) {
+-                  final stateWithPurchaseDetail =
+-                      proPurchases.state as IAPStateWithPurchaseDetail;
+-                  if (stateWithPurchaseDetail.purchaseDetails.status ==
+-                      PurchaseStatus.canceled) {
+-                    return Center(
+-                      child: Text(
+-                        AppLocalizations.of(context)!.purchaseCancelled,
+-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+-                        ),
+-                      ),
+-                    );
+-                  } else if (stateWithPurchaseDetail.purchaseDetails.status ==
+-                      PurchaseStatus.pending) {
+-                    return const Center(
+-                      child: SizedBox(
+-                        width: 24,
+-                        height: 24,
+-                        child: CircularProgressIndicator(),
+-                      ),
+-                    );
+-                  } else if (stateWithPurchaseDetail.verifying ?? false) {
+-                    if (stateWithPurchaseDetail.purchaseDetails.status ==
+-                        PurchaseStatus.restored) {
+-                      return SizedBox(
+-                        height: 200,
+-                        child: Center(
+-                          child: Column(
+-                            mainAxisSize: MainAxisSize.min,
+-                            children: [
+-                              const SizedBox(
+-                                width: 24,
+-                                height: 24,
+-                                child: CircularProgressIndicator(),
+-                              ),
+-                              const Gap(10),
+-                              Text(
+-                                AppLocalizations.of(context)!.restoringPurchase,
+-                              ),
+-                            ],
+-                          ),
+-                        ),
+-                      );
+-                    }
+-                    return SizedBox(
+-                      height: 200,
+-                      child: Center(
+-                        child: Column(
+-                          mainAxisSize: MainAxisSize.min,
+-                          children: [
+-                            const SizedBox(
+-                              width: 24,
+-                              height: 24,
+-                              child: CircularProgressIndicator(),
+-                            ),
+-                            const Gap(10),
+-                            Text(
+-                              AppLocalizations.of(context)!.verifyingPurchase,
+-                            ),
+-                          ],
+-                        ),
+-                      ),
+-                    );
+-                  } else if (stateWithPurchaseDetail.verifyFailed != null) {
+-                    return Column(
+-                      children: [
+-                        Icon(
+-                          Icons.error,
+-                          color: Theme.of(context).colorScheme.error,
+-                          size: 24,
+-                        ),
+-                        const Gap(5),
+-                        Text(
+-                          AppLocalizations.of(
+-                            context,
+-                          )!.purchaseVerificationFailed(
+-                            stateWithPurchaseDetail.verifyFailed!.toLocalString(
+-                              context,
+-                            ),
+-                          ),
+-                          maxLines: 10,
+-                        ),
+-                        const Gap(5),
+-                        TextButton(
+-                          onPressed: () {
+-                            proPurchases.reverify();
+-                          },
+-                          child: Text(AppLocalizations.of(context)!.retry),
+-                        ),
+-                        const Gap(10),
+-                        _ifYouHavePaid(context, stateWithPurchaseDetail),
+-                      ],
+-                    );
+-                  } else if (stateWithPurchaseDetail.invalidPurchase != null) {
+-                    return Center(
+-                      child: Column(
+-                        children: [
+-                          Text(AppLocalizations.of(context)!.invalidPurchase),
+-                          const Gap(10),
+-                          _ifYouHavePaid(context, stateWithPurchaseDetail),
+-                        ],
+-                      ),
+-                    );
+-                  } else if (stateWithPurchaseDetail.success ?? false) {
+-                    if (stateWithPurchaseDetail.purchaseDetails.status ==
+-                        PurchaseStatus.purchased) {
+-                      return Center(
+-                        child: Row(
+-                          mainAxisSize: MainAxisSize.min,
+-                          children: [
+-                            const Icon(
+-                              Icons.check_circle,
+-                              color: Colors.green,
+-                              size: 32,
+-                            ),
+-                            const Gap(10),
+-                            Text(
+-                              AppLocalizations.of(context)!.purchaseSuccessful,
+-                            ),
+-                          ],
+-                        ),
+-                      );
+-                    } else if (stateWithPurchaseDetail.purchaseDetails.status ==
+-                        PurchaseStatus.restored) {
+-                      return Center(
+-                        child: Row(
+-                          mainAxisSize: MainAxisSize.min,
+-                          children: [
+-                            const Icon(
+-                              Icons.check_circle,
+-                              color: Colors.green,
+-                              size: 32,
+-                            ),
+-                            const Gap(10),
+-                            Text(
+-                              AppLocalizations.of(context)!.restoreSuccessful,
+-                            ),
+-                          ],
+-                        ),
+-                      );
+-                    } else {
+-                      logger.e(
+-                        'unknown purchase status: ${stateWithPurchaseDetail.purchaseDetails.status}',
+-                      );
+-                    }
+-                    // return Center(
+-                    //     child: Row(
+-                    //   mainAxisSize: MainAxisSize.min,
+-                    //   children: [
+-                    //     const Icon(Icons.check_circle,
+-                    //         color: Colors.green, size: 32),
+-                    //     const Gap(10),
+-                    //     Text(AppLocalizations.of(context)!.purchaseSuccessful),
+-                    //   ],
+-                    // ));
+-                  } else if (stateWithPurchaseDetail.purchaseDetails.status ==
+-                      PurchaseStatus.error) {
+-                    return Center(
+-                      child: Text(
+-                        AppLocalizations.of(context)!.purchaseFailed(
+-                          stateWithPurchaseDetail
+-                                  .purchaseDetails
+-                                  .error
+-                                  ?.message ??
+-                              '',
+-                        ),
+-                        maxLines: 10,
+-                      ),
+-                    );
+-                  }
+-                  return const SizedBox();
+-                } else {
+-                  final stateWithoutPurchaseDetail =
+-                      proPurchases.state as IAPStateWithoutPurchaseDetail;
+-                  if (stateWithoutPurchaseDetail.storeState ==
+-                      StoreState.notAvailable) {
+-                    return Center(
+-                      child: Row(
+-                        children: [
+-                          const Icon(Icons.error),
+-                          const Gap(10),
+-                          Text(
+-                            AppLocalizations.of(
+-                              context,
+-                            )!.unableToConnectToStore,
+-                          ),
+-                        ],
+-                      ),
+-                    );
+-                  } else if (stateWithoutPurchaseDetail.storeState ==
+-                      StoreState.loading) {
+-                    return const Center(
+-                      child: SizedBox(
+-                        width: 24,
+-                        height: 24,
+-                        child: CircularProgressIndicator(),
+-                      ),
+-                    );
+-                  } else if (stateWithoutPurchaseDetail.buying) {
+-                    return const Center(
+-                      child: SizedBox(
+-                        width: 24,
+-                        height: 24,
+-                        child: CircularProgressIndicator(),
+-                      ),
+-                    );
+-                  }
+-                  return Row(
+-                    mainAxisSize: MainAxisSize.min,
+-                    children: [
+-                      if (proPurchases.products.isNotEmpty)
+-                        Expanded(
+-                          child: BuyLifeTimeCard(
+-                            onPressed: _onPressed,
+-                            title: proPurchases.products.first.title,
+-                            price: proPurchases.products.first.price,
+-                            description:
+-                                proPurchases.products.first.description,
+-                          ),
+-                        ),
+-                      const Expanded(child: SizedBox()),
+-                    ],
+-                  );
+-                }
+-              },
+-            ),
+-          ),
+-          const Gap(10),
+-          if (context.read<AuthBloc>().state.user == null)
+-            RichText(
+-              softWrap: true,
+-              text: TextSpan(
+-                style: Theme.of(context).textTheme.bodySmall,
+-                children: [
+-                  TextSpan(
+-                    text: AppLocalizations.of(context)!.loginBeforePurchase,
+-                  ),
+-                  WidgetSpan(
+-                    child: TextButton(
+-                      style: TextButton.styleFrom(
+-                        padding: const EdgeInsets.symmetric(horizontal: 5),
+-                        minimumSize: Size.zero,
+-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+-                        visualDensity: VisualDensity.compact,
+-                      ),
+-                      onPressed: () => _goLogin(context),
+-                      child: Text(
+-                        AppLocalizations.of(context)!.login,
+-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+-                          color: Theme.of(context).colorScheme.primary,
+-                        ),
+-                      ),
+-                    ),
+-                  ),
+-                ],
+-              ),
+-            ),
+-        ],
+-      ),
+-    );
+-  }
+-}
+diff --git a/pubspec.yaml b/pubspec.yaml
+index a83b5c5..d1ae07b 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -115,8 +115,6 @@ dependencies:
+   #   path: ../flutter_sparkle
+   flutter_common:
+     path: ../flutter_common
+-  ads:
+-    path: ../flutter_common/packages/ads
+   firebase_crashlytics: ^5.0.8
+   firebase_analytics: ^12.1.3
+   spectre_json: ^1.1.8
+@@ -176,7 +174,6 @@ flutter:
+     - assets/
+     - assets/configs/
+     - assets/oss/
+-    - assets/ads/
+     - assets/google_fonts/
+ 
+   #   - images/a_dot_ham.jpeg

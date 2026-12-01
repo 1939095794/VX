@@ -202,5 +202,5 @@ jobs:
         run: |
           gh release upload ${{ steps.get_version.outputs.version }} \
             releases/VX.dmg releases/appcast.xml \
-            --repo ${{ github.repository_owner }}/vx \
+            --repo ${{ github.repository }} \
             --clobber

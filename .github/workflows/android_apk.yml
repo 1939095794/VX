@@ -129,5 +129,5 @@ jobs:
             releases/vx-arm64-v8a.apk \
             releases/vx-arm64-v8a.apk.zip \
             releases/vx-universal.apk.zip \
-            --repo ${{ github.repository_owner }}/vx \
+            --repo ${{ github.repository }} \
             --clobber

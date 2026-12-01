@@ -142,7 +142,7 @@ jobs:
           VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
           gh release upload v$VERSION_NAME \
             dist/vx-x64.deb \
-            --repo ${{ github.repository_owner }}/vx \
+            --repo ${{ github.repository }} \
             --clobber
 
       - name: Checkout code
@@ -222,7 +222,7 @@ jobs:
           VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
           gh release upload v$VERSION_NAME \
             dist/vx-x64.rpm \
-            --repo ${{ github.repository_owner }}/vx \
+            --repo ${{ github.repository }} \
             --clobber
 
 
@@ -375,7 +375,7 @@ jobs:
           VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
           gh release upload v$VERSION_NAME \
             dist/vx-arm64.deb \
-            --repo ${{ github.repository_owner }}/vx \
+            --repo ${{ github.repository }} \
             --clobber
 
       - name: Checkout code
@@ -454,7 +454,7 @@ jobs:
           VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
           gh release upload v$VERSION_NAME \
             dist/vx-arm64.rpm \
-            --repo ${{ github.repository_owner }}/vx \
+            --repo ${{ github.repository }} \
             --clobber
 
     # steps:
@@ -602,7 +602,7 @@ jobs:
     #       VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
     #       gh release upload v$VERSION_NAME \
     #         dist-arm64/vx-arm64.rpm \
-    #         --repo ${{ github.repository_owner }}/vx \
+    #         --repo ${{ github.repository }} \
     #         --clobber
 
     #   - name: Upload rp, to R2
@@ -671,7 +671,7 @@ jobs:
     #       VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
     #       gh release upload v$VERSION_NAME \
     #         dist-arm64/vx-arm64.deb \
-    #         --repo ${{ github.repository_owner }}/vx \
+    #         --repo ${{ github.repository }} \
     #         --clobber
 
     #   - name: Upload deb to R2

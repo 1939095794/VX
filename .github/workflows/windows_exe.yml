@@ -160,7 +160,7 @@ jobs:
         run: |
           gh release upload ${{ steps.get_version.outputs.version }} \
             inno/Output/VXInstaller.exe \
-            --repo ${{ github.repository_owner }}/vx \
+            --repo ${{ github.repository }} \
             --clobber
 
   # build-windows-arm64:
@@ -316,7 +316,7 @@ jobs:
   #       run: |
   #         gh release upload ${{ steps.get_version.outputs.version }} \
   #           inno/Output/VXInstaller-arm64.exe \
-  #           --repo ${{ github.repository_owner }}/vx \
+  #           --repo ${{ github.repository }} \
   #           --clobber
 
   #     - uses: microsoft/setup-msstore-cli@v1

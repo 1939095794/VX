@@ -1,0 +1,115 @@
+name: Sync upstream + reapply customizations
+
+# 自动同步 5VNetwork/VX 上游更新，重放本仓库的定制 patch（去广告 + WebDAV 备份），
+# 推送到 main 后通过 repository_dispatch 触发全平台构建。
+# 定制内容集中在 .github/patches/vx-customizations.patch，新增功能请更新该文件。
+
+on:
+  schedule:
+    # 每天北京时间 08:00（UTC 00:00）检查一次上游
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '即使没有新提交也强制重放 patch 并触发构建'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork (full history)
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch upstream
+        id: fetch
+        run: |
+          git remote add upstream https://github.com/5VNetwork/VX.git 2>/dev/null || true
+          git fetch upstream main
+          echo "upstream_sha=$(git rev-parse upstream/main)" >> $GITHUB_OUTPUT
+          echo "local_base=$(git merge-base HEAD upstream/main)" >> $GITHUB_OUTPUT
+
+      - name: Detect new upstream commits
+        id: check
+        run: |
+          UP="${{ steps.fetch.outputs.upstream_sha }}"
+          BASE="${{ steps.fetch.outputs.local_base }}"
+          # 上一次已同步到的上游提交（写在仓库文件里，避免重复触发）
+          LAST=""
+          if [ -f .github/synced-upstream-sha ]; then LAST="$(cat .github/synced-upstream-sha)"; fi
+          echo "last=$LAST upstream=$UP base=$BASE"
+          if [ "$LAST" = "$UP" ] && [ "${{ github.event.inputs.force }}" != "true" ]; then
+            echo "changed=false" >> $GITHUB_OUTPUT
+          else
+            echo "changed=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Merge upstream into main
+        if: steps.check.outputs.changed == 'true'
+        id: merge
+        run: |
+          git checkout -B sync-upstream
+          if ! git merge --no-edit upstream/main; then
+            echo "merge_conflict=true" >> $GITHUB_OUTPUT
+            git merge --abort || true
+            exit 1
+          fi
+          echo "merge_conflict=false" >> $GITHUB_OUTPUT
+
+      - name: Reapply customizations patch
+        if: steps.check.outputs.changed == 'true'
+        id: apply
+        run: |
+          if git apply --3way --check .github/patches/vx-customizations.patch 2>/dev/null; then
+            git apply --3way .github/patches/vx-customizations.patch
+          elif git apply --check .github/patches/vx-customizations.patch 2>/dev/null; then
+            git apply .github/patches/vx-customizations.patch
+          else
+            echo "patch_conflict=true" >> $GITHUB_OUTPUT
+            exit 1
+          fi
+          echo "patch_conflict=false" >> $GITHUB_OUTPUT
+
+      - name: Record synced SHA and publish
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          echo "${{ steps.fetch.outputs.upstream_sha }}" > .github/synced-upstream-sha
+          git add -A
+          git commit -m "chore: sync upstream ${{ steps.fetch.outputs.upstream_sha }} + reapply customizations" || echo "nothing to commit"
+          git push origin sync-upstream:main
+
+      - name: Trigger all build workflows
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api repos/${{ github.repository }}/dispatches \
+            -f event_type=trigger-vx-release || true
+
+      - name: Notify on conflict
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create \
+            --repo ${{ github.repository }} \
+            --title "自动同步失败：上游更新与定制 patch 冲突" \
+            --body "上游提交 \`${{ steps.fetch.outputs.upstream_sha }}\` 同步或 patch 重放失败。请检查 Actions 日志，手动解决冲突并更新 \`.github/patches/vx-customizations.patch\`。" || true
