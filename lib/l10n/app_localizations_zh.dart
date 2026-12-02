@@ -1292,6 +1292,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sniff => '嗅探';
 
   @override
+  String get sniffDesc => '对没有域名信息的连接（例如纯 IP 目标）嗅探出真实域名，用于按域名二次路由、日志显示和 DNS 污染兜底。对本来就是域名的连接不会重复嗅探。关闭后，代理域名的连接可能无法按域名正确路由，QUIC/UDP 等流量可能异常。';
+
+  @override
+  String get sniffRestartHint => '修改此开关会重启代理，正在进行的连接会短暂中断。';
+
+  @override
+  String get sniffStats => '嗅探统计';
+
+  @override
+  String sniffStatsDesc(int total, int hit, double rate, int proto) =>
+      '最近的连接中：$total 条连接，$hit 条嗅探到域名（${rate.toStringAsFixed(0)}%），其中 $proto 条识别出协议。';
+
+  @override
+  String get sniffNoData => '暂无连接记录';
+
+  @override
   String get proxyShareDesc => '启动VPN后开启HTTP和SOCKS入站，以使局域网内其他设备通过本机上网。（入站名称为“proxyShare”）';
 
   @override

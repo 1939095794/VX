@@ -157,10 +157,7 @@ class _HysteriaRealmConfigState extends State<HysteriaRealmConfig> {
   }
 
   Future<void> _generateRealmUrl(String host, {required bool proOnly}) async {
-    if (proOnly && context.read<AuthBloc>().state.user?.isProUser != true) {
-      showProPromotionDialog(context);
-      return;
-    }
+    // [ad-free fork] 所有用户视为 Pro，不再弹出购买推广。
     final deviceId = context.read<SharedPreferences>().uniqueDeviceId;
     String? rendezvousPassword;
     if (host == defaultRealmRendezvousHost) {
@@ -222,17 +219,11 @@ class _HysteriaRealmConfigState extends State<HysteriaRealmConfig> {
                           child: Text(publicRealmRendezvousHost),
                         ),
                         MenuItemButton(
-                          onPressed:
-                              context.read<AuthBloc>().state.user?.isProUser !=
-                                  true
-                              ? null
-                              : () => _generateRealmUrl(
-                                  defaultRealmRendezvousHost,
-                                  proOnly: true,
-                                ),
-                          child: AppendProIcon(
-                            child: Text(defaultRealmRendezvousHost),
+                          onPressed: () => _generateRealmUrl(
+                            defaultRealmRendezvousHost,
+                            proOnly: true,
                           ),
+                          child: Text(defaultRealmRendezvousHost),
                         ),
                       ],
                       builder: (context, controller, child) => TextButton(

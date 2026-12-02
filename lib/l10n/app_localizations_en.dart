@@ -1342,6 +1342,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sniff => 'Sniff';
 
   @override
+  String get sniffDesc => 'Sniff the real domain for connections without domain info (e.g. IP targets), for domain-based re-routing, logs and DNS-pollution fallback. Connections already addressed by domain are not sniffed again. Turning this off may break domain-based routing for proxied traffic and QUIC/UDP connections.';
+
+  @override
+  String get sniffRestartHint => 'Changing this switch restarts the proxy and briefly interrupts active connections.';
+
+  @override
+  String get sniffStats => 'Sniff stats';
+
+  @override
+  String sniffStatsDesc(int total, int hit, double rate, int proto) =>
+      'Recent connections: $total total, $hit with sniffed domains (${rate.toStringAsFixed(0)}%), $proto with a detected protocol.';
+
+  @override
+  String get sniffNoData => 'No connection records yet';
+
+  @override
   String get proxyShareDesc => 'Enable HTTP and SOCKS inbound after VPN starts, so that other devices in the local network can access the internet through this machine. The inbound name is \"proxyShare\", which you can use in rules.';
 
   @override

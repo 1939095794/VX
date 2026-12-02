@@ -1342,6 +1342,22 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sniff => 'Sniff';
 
   @override
+  String get sniffDesc => 'Определять реальный домен для соединений без информации о домене (например, IP-адресат) для повторной маршрутизации по домену, журналов и защиты от подмены DNS. Соединения, изначально адресованные по домену, не анализируются повторно. Отключение может нарушить маршрутизацию по домену и работу QUIC/UDP.';
+
+  @override
+  String get sniffRestartHint => 'Изменение этого переключателя перезапускает прокси и на короткое время прерывает активные соединения.';
+
+  @override
+  String get sniffStats => 'Статистика сниффа';
+
+  @override
+  String sniffStatsDesc(int total, int hit, double rate, int proto) =>
+      'Последние соединения: всего $total, с определённым доменом $hit (${rate.toStringAsFixed(0)}%), с определённым протоколом $proto.';
+
+  @override
+  String get sniffNoData => 'Записей о соединениях пока нет';
+
+  @override
   String get proxyShareDesc => 'Enable HTTP and SOCKS inbound after VPN starts, so that other devices in the local network can access the internet through this machine. The inbound name is \"proxyShare\", which you can use in rules.';
 
   @override

@@ -192,6 +192,20 @@ class _SniffSettingState extends State<SniffSetting> {
               Switch(value: _sniffing, onChanged: _toggleSniffing),
             ],
           ),
+          const Gap(6),
+          Text(
+            AppLocalizations.of(context)!.sniffDesc,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const Gap(4),
+          Text(
+            AppLocalizations.of(context)!.sniffRestartHint,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
         ],
       ),
     );
