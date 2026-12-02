@@ -1,0 +1,167 @@
+name: Sync upstream + reapply customizations
+
+# 自动同步 5VNetwork/VX 上游更新：从最新上游重建各分支，重放定制 patch
+# （去广告 + WebDAV 备份 + fork 构建发布目标 + 版本号自增），然后触发全平台构建。
+# 定制集中在 .github/patches/vx-customizations.patch；新增功能请更新该文件。
+# 上游共三个分支：main（主）、rpm（Linux RPM 打包）、dmg（macOS DMG 打包），
+# 三者都要同步并应用定制，否则 RPM/DMG 产物会带广告且版本号不递增。
+
+on:
+  schedule:
+    # 每天北京时间 08:00（UTC 00:00）检查一次上游
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '即使没有新提交也强制重建并触发构建'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork (full history)
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.PAT_TOKEN }}
+
+      - name: Setup identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch upstream
+        id: fetch
+        run: |
+          git remote add upstream https://github.com/5VNetwork/VX.git 2>/dev/null || true
+          git fetch upstream main rpm dmg
+          echo "upstream_main=$(git rev-parse upstream/main)" >> $GITHUB_OUTPUT
+
+      - name: Detect new upstream commits
+        id: check
+        run: |
+          UP="${{ steps.fetch.outputs.upstream_main }}"
+          LAST=""
+          if [ -f .github/synced-upstream-sha ]; then
+            LAST="$(tr -d '[:space:]' < .github/synced-upstream-sha)"
+          fi
+          echo "last=$LAST upstream=$UP"
+          if [ "$LAST" = "$UP" ] && [ "${{ github.event.inputs.force }}" != "true" ]; then
+            echo "changed=false" >> $GITHUB_OUTPUT
+          else
+            echo "changed=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Save meta files before switching branches
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          rm -rf /tmp/vx-meta
+          mkdir -p /tmp/vx-meta/.github/patches /tmp/vx-meta/.github/workflows /tmp/vx-meta/.github/scripts
+          cp .github/patches/vx-customizations.patch /tmp/vx-meta/.github/patches/
+          cp .github/workflows/sync-upstream.yml /tmp/vx-meta/.github/workflows/
+          cp .github/scripts/bump-version.sh /tmp/vx-meta/.github/scripts/ 2>/dev/null || true
+          cp .github/scripts/patch-dmg-branch.js /tmp/vx-meta/.github/scripts/ 2>/dev/null || true
+          cp .github/synced-upstream-sha /tmp/vx-meta/.github/ 2>/dev/null || true
+          ls -R /tmp/vx-meta
+
+      # 关键：从干净的上游代码重建，再重放 patch。
+      # 若直接在已定制的分支上 merge 上游再 apply，会因改动已存在而失败。
+      - name: Rebuild main from latest upstream
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          set -e
+          PATCH=/tmp/vx-meta/.github/patches/vx-customizations.patch
+          git checkout -B sync-upstream upstream/main
+          if git apply --3way --check "$PATCH" 2>/dev/null; then
+            git apply --3way "$PATCH"
+          elif git apply --check "$PATCH" 2>/dev/null; then
+            git apply "$PATCH"
+          else
+            echo "::error::patch conflict on main"
+            exit 1
+          fi
+          mkdir -p .github/patches .github/workflows .github/scripts
+          cp "$PATCH" .github/patches/vx-customizations.patch
+          cp /tmp/vx-meta/.github/workflows/sync-upstream.yml .github/workflows/sync-upstream.yml
+          cp /tmp/vx-meta/.github/scripts/bump-version.sh .github/scripts/ 2>/dev/null || true
+          cp /tmp/vx-meta/.github/scripts/patch-dmg-branch.js .github/scripts/ 2>/dev/null || true
+          echo "${{ steps.fetch.outputs.upstream_main }}" > .github/synced-upstream-sha
+          git add -A
+          git commit -m "chore: sync upstream ${{ steps.fetch.outputs.upstream_main }} + reapply customizations" || echo "nothing to commit"
+          git push -f origin sync-upstream:main
+
+      - name: Rebuild rpm from latest upstream
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          set -e
+          PATCH=/tmp/vx-meta/.github/patches/vx-customizations.patch
+          git checkout -B sync-rpm upstream/rpm
+          if git apply --3way --check "$PATCH" 2>/dev/null; then
+            git apply --3way "$PATCH"
+          elif git apply --check "$PATCH" 2>/dev/null; then
+            git apply "$PATCH"
+          else
+            echo "::error::patch conflict on rpm"
+            exit 1
+          fi
+          mkdir -p .github/patches .github/scripts
+          cp "$PATCH" .github/patches/vx-customizations.patch
+          cp /tmp/vx-meta/.github/scripts/bump-version.sh .github/scripts/ 2>/dev/null || true
+          cp /tmp/vx-meta/.github/scripts/patch-dmg-branch.js .github/scripts/ 2>/dev/null || true
+          git add -A
+          git commit -m "chore: sync upstream rpm + reapply customizations" || echo "nothing to commit"
+          git push -f origin sync-rpm:rpm
+
+      # dmg 分支的 linux.yml 与 general.dart 和 main 有差异，补丁会冲突，故排除后由脚本补最小改动。
+      - name: Rebuild dmg from latest upstream
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          set -e
+          PATCH=/tmp/vx-meta/.github/patches/vx-customizations.patch
+          git checkout -B sync-dmg upstream/dmg
+          if git apply --3way --check --exclude=.github/workflows/linux.yml --exclude=lib/app/settings/general/general.dart --exclude=pubspec.yaml "$PATCH" 2>/dev/null; then
+            git apply --3way --exclude=.github/workflows/linux.yml --exclude=lib/app/settings/general/general.dart --exclude=pubspec.yaml "$PATCH"
+          elif git apply --check --exclude=.github/workflows/linux.yml --exclude=lib/app/settings/general/general.dart --exclude=pubspec.yaml "$PATCH" 2>/dev/null; then
+            git apply --exclude=.github/workflows/linux.yml --exclude=lib/app/settings/general/general.dart --exclude=pubspec.yaml "$PATCH"
+          else
+            echo "::error::patch conflict on dmg"
+            exit 1
+          fi
+          cp /tmp/vx-meta/.github/scripts/patch-dmg-branch.js /tmp/patch-dmg-branch.js
+          node /tmp/patch-dmg-branch.js
+          mkdir -p .github/patches .github/scripts
+          cp "$PATCH" .github/patches/vx-customizations.patch
+          cp /tmp/vx-meta/.github/scripts/bump-version.sh .github/scripts/ 2>/dev/null || true
+          cp /tmp/vx-meta/.github/scripts/patch-dmg-branch.js .github/scripts/ 2>/dev/null || true
+          git add -A
+          git commit -m "chore: sync upstream dmg + reapply customizations" || echo "nothing to commit"
+          git push -f origin sync-dmg:dmg
+
+      - name: Trigger all build workflows
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: |
+          gh api repos/${{ github.repository }}/dispatches \
+            -f event_type=trigger-vx-release || true
+
+      - name: Notify on conflict
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: |
+          gh issue create \
+            --repo ${{ github.repository }} \
+            --title "自动同步失败：上游更新与定制 patch 冲突" \
+            --body "上游提交 \`${{ steps.fetch.outputs.upstream_main }}\` 同步失败。请检查 Actions 日志，手动解决冲突并更新 \`.github/patches/vx-customizations.patch\`。" || true
