@@ -552,6 +552,57 @@
   "pro": "Lifetime Pro Account",
   "proxyShare": "Proxy Share",
   "sniff": "Sniff",
+
+  "sniffDesc": "Sniff the real domain for connections without domain info (e.g. IP targets), for domain-based re-routing, logs and DNS-pollution fallback. Connections already addressed by domain are not sniffed again. Turning this off may break domain-based routing for proxied traffic and QUIC/UDP connections.",
+
+  "sniffRestartHint": "Changing this switch restarts the proxy and briefly interrupts active connections.",
+  "sniffStats": "Sniff stats",
+
+  "sniffStatsDesc": "Recent connections: {total} total, {hit} with sniffed domains ({rate}%), {proto} with a detected protocol.",
+
+  "@sniffStatsDesc": {
+
+    "description": "Sniff diagnostics placeholders",
+
+    "parameters": {
+
+      "total": {
+
+        "type": "int"
+
+      },
+
+      "hit": {
+
+        "type": "int"
+
+      },
+
+      "rate": {
+
+        "type": "double"
+
+      },
+
+      "proto": {
+
+        "type": "int"
+
+      }
+
+    }
+
+  }
+,
+
+  "sniffNoData": "No connection records yet",
+  "fastConnect": "Fast TCP/UDP Connection",
+  "fastConnectDesc": "One-tap optimization of TCP and UDP connection timeouts. Choose the Low latency preset for nodes built on Cloudflare Workers. Restart the proxy for changes to take effect.",
+  "fastConnectPresetLatency": "Low latency (Cloudflare recommended)",
+  "fastConnectPresetBalanced": "Balanced",
+  "fastConnectPresetStable": "Stable long connection",
+  "fastConnectApplied": "Fast connection preset applied, restart the proxy to take effect",
+  "muxCloudflareHint": "Keep Mux disabled for nodes built on Cloudflare Workers to reduce the latency of extra multiplexing layers.",
   "proxyShareDesc": "Enable HTTP and SOCKS inbound after VPN starts, so that other devices in the local network can access the internet through this machine. The inbound name is \"proxyShare\", which you can use in rules.",
   "loginSuccess": "Login Success",
   "emailLogin": "Login by Email",

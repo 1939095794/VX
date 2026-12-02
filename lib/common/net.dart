@@ -23,8 +23,15 @@ import 'package:vx/common/const.dart';
 import 'package:flutter_common/util/net.dart';
 
 bool ipIsCfCdn(String ip) {
-  return cfCdnIp4Ranges.any((range) => isIpInRange(ip, range)) ||
-      cfCdnIp6Ranges.any((range) => isIpInRange(ip, range));
+  // serverIp may be empty (node not yet tested) or a non-IP value; never let
+  // an invalid address crash startup. Treat anything unparseable as "not CF".
+  if (ip.isEmpty) return false;
+  try {
+    return cfCdnIp4Ranges.any((range) => isIpInRange(ip, range)) ||
+        cfCdnIp6Ranges.any((range) => isIpInRange(ip, range));
+  } catch (_) {
+    return false;
+  }
 }
 
 enum CDN {

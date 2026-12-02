@@ -546,6 +546,57 @@
   "pro": "Lifetime Pro Account",
   "proxyShare": "Proxy Share",
   "sniff": "Sniff",
+
+  "sniffDesc": "Определять реальный домен для соединений без информации о домене (например, IP-адресат) для повторной маршрутизации по домену, журналов и защиты от подмены DNS. Соединения, изначально адресованные по домену, не анализируются повторно. Отключение может нарушить маршрутизацию по домену и работу QUIC/UDP.",
+
+  "sniffRestartHint": "Изменение этого переключателя перезапускает прокси и на короткое время прерывает активные соединения.",
+  "sniffStats": "Статистика сниффа",
+
+  "sniffStatsDesc": "Последние соединения: всего {total}, с определённым доменом {hit} ({rate}%), с определённым протоколом {proto}.",
+
+  "@sniffStatsDesc": {
+
+    "description": "Sniff diagnostics placeholders",
+
+    "parameters": {
+
+      "total": {
+
+        "type": "int"
+
+      },
+
+      "hit": {
+
+        "type": "int"
+
+      },
+
+      "rate": {
+
+        "type": "double"
+
+      },
+
+      "proto": {
+
+        "type": "int"
+
+      }
+
+    }
+
+  }
+,
+
+  "sniffNoData": "Записей о соединениях пока нет",
+  "fastConnect": "Быстрое TCP/UDP-соединение",
+  "fastConnectDesc": "Однократная оптимизация таймаутов TCP и UDP. Для узлов на Cloudflare Workers выберите пресет «Низкая задержка». Изменения вступят в силу после перезапуска прокси.",
+  "fastConnectPresetLatency": "Низкая задержка (рекомендуется Cloudflare)",
+  "fastConnectPresetBalanced": "Сбалансированный",
+  "fastConnectPresetStable": "Стабильное соединение",
+  "fastConnectApplied": "Пресет быстрого соединения применён, перезапустите прокси",
+  "muxCloudflareHint": "Для узлов на Cloudflare Workers рекомендуется отключить Mux, чтобы снизить задержку от дополнительных слоёв мультиплексирования.",
   "proxyShareDesc": "Enable HTTP and SOCKS inbound after VPN starts, so that other devices in the local network can access the internet through this machine. The inbound name is \"proxyShare\", which you can use in rules.",
   "loginSuccess": "Вход выполнен успешно.",
   "emailLogin": "Вход по электронной почте",
