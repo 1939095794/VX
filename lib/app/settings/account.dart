@@ -13,7 +13,6 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:auto_size_text/auto_size_text.dart';
@@ -25,24 +24,18 @@ import 'package:vx/app/outbound/subscription_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:gap/gap.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:uuid/uuid.dart';
 import 'package:vx/app/settings/privacy.dart';
 import 'package:vx/auth/user.dart';
 import 'package:vx/common/common.dart';
-import 'package:vx/iap/pro.dart';
 import 'package:vx/l10n/app_localizations.dart';
-import 'package:intl/intl.dart';
 import 'package:vx/auth/auth_bloc.dart';
 import 'package:flutter_common/auth/auth_provider.dart';
 import 'package:flutter_common/auth/sign_in_page.dart';
 import 'package:vx/main.dart';
-import 'package:vx/utils/activate.dart';
 import 'package:vx/utils/logger.dart';
 import 'package:vx/utils/qr.dart';
 import 'package:vx/widgets/divider.dart';
-import 'package:vx/widgets/pro_icon.dart';
 import 'package:flutter/services.dart';
-import 'package:vx/widgets/pro_promotion.dart';
 import 'package:vx/widgets/take_picture.dart';
 
 class AccountPage extends StatefulWidget {
@@ -56,7 +49,6 @@ class AccountPage extends StatefulWidget {
 class _AccountPageState extends State<AccountPage> {
   DateTime? _lastRefreshTime;
   static const Duration _refreshCooldown = Duration(seconds: 5);
-  bool _isActivating = false;
   bool get _canRefresh {
     if (_lastRefreshTime == null) return true;
     return DateTime.now().difference(_lastRefreshTime!) >= _refreshCooldown;
@@ -67,43 +59,6 @@ class _AccountPageState extends State<AccountPage> {
       logger.d('refresh user');
       _lastRefreshTime = DateTime.now();
       context.read<AuthProvider>().refreshUser();
-    }
-  }
-
-  Future<void> _activate() async {
-    setState(() {
-      _isActivating = true;
-    });
-    final authBloc = context.read<AuthBloc>();
-    try {
-      final token = supabase.auth.currentSession?.accessToken;
-      if (token == null) {
-        throw 'No Token';
-      }
-      final storage = context.read<FlutterSecureStorage>();
-      String? uniqueId = await storage.read(key: uniqueIdKey);
-      if (uniqueId == null) {
-        uniqueId = const Uuid().v4();
-        await storage.write(key: uniqueIdKey, value: uniqueId);
-      }
-      final response = await supabase.functions.invoke(
-        'licence',
-        headers: {'Authorization': 'Bearer $token'},
-        body: (await getConstDeviceInfo(uniqueId)).hash(),
-      );
-      if (response.status == 200) {
-        await storage.write(key: 'licence', value: jsonEncode(response.data));
-        logger.d('licence: ${response.data}');
-        if (await validateLicence(Licence.fromJson(response.data), uniqueId)) {
-          authBloc.add(const AuthActivatedEvent());
-        }
-      }
-    } catch (e) {
-      logger.e('activate error: $e');
-    } finally {
-      setState(() {
-        _isActivating = false;
-      });
     }
   }
 
@@ -170,46 +125,7 @@ class _AccountPageState extends State<AccountPage> {
                     ),
                   ],
                 ),
-                if (state.user!.lifetimePro == true ||
-                    state.user!.level == UserLevel.max)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10.0),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Chip(
-                        avatar: proIcon,
-                        label: Text(
-                          state.user!.level == UserLevel.max ? 'Max' : 'Pro',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(25),
-                        ),
-                      ),
-                    ),
-                  ),
-                if (state.user!.lifetimePro == false)
-                  Row(
-                    children: [
-                      Text(
-                        AppLocalizations.of(context)!.proExpiredAt,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        state.user!.proExpiredAt != null
-                            ? DateFormat(
-                                'yyyy-MM-dd',
-                              ).format(state.user!.proExpiredAt!.toLocal())
-                            : AppLocalizations.of(context)!.expired,
-                        style: Theme.of(context).textTheme.bodyLarge,
-                      ),
-                      IconButton(
-                        onPressed: _canRefresh ? _refreshUser : null,
-                        icon: const Icon(Icons.refresh),
-                      ),
-                    ],
-                  ),
+                // [ad-free fork] 移除 Pro 会员徽章与到期/续费提示。
                 const SizedBox(height: 10),
                 Center(
                   child: Row(
@@ -278,94 +194,7 @@ class _AccountPageState extends State<AccountPage> {
                   ),
                 ),
                 const Gap(10),
-                if (state.isActivated) const ActivatedIcon(),
-                if (!state.isActivated && state.user!.lifetimePro == true)
-                  Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        FilledButton.icon(
-                          onPressed: _activate,
-                          icon: _isActivating
-                              ? SizedBox(
-                                  width: 12,
-                                  height: 12,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onPrimary,
-                                  ),
-                                )
-                              : const Icon(Icons.verified_user, size: 20),
-                          label: Text(AppLocalizations.of(context)!.activate),
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 24,
-                              vertical: 12,
-                            ),
-                          ),
-                        ),
-                        const Gap(8),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                          child: Text(
-                            AppLocalizations.of(context)!.activateDesc,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
-                                  height: 1.4,
-                                ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                if ((!useStripe && (state.user!.lifetimePro == false)) &&
-                    applePlatform)
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      left: 5,
-                      right: 5,
-                      bottom: 5,
-                    ),
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        showProPromotionDialog(context, showTitle: false);
-                      },
-                      icon: Icon(
-                        Icons.stars_rounded,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      label: AutoSizeText(
-                        AppLocalizations.of(context)!.upgradeToPermanentPro,
-                        maxLines: 1,
-                        minFontSize: 12,
-                      ),
-                    ),
-                  ),
-                if ((!useStripe && (state.user!.lifetimePro == false)) &&
-                    applePlatform)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 5),
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        context.read<ProPurchases>().restore();
-                      },
-                      icon: Icon(
-                        Icons.history_rounded,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      label: AutoSizeText(
-                        AppLocalizations.of(context)!.restoreIAP,
-                        maxLines: 1,
-                        minFontSize: 12,
-                      ),
-                    ),
-                  ),
+                // [ad-free fork] 已移除升级 Pro / 激活码 / 恢复购买等付费推广入口。
                 const Gap(20),
                 divider,
                 const Gap(20),

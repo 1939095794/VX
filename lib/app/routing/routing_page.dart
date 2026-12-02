@@ -114,14 +114,6 @@ class _RoutePageState extends State<RoutePage> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    // if (!context.watch<AuthBloc>().state.pro) {
-    //   return Center(
-    //       child: Padding(
-    //     padding: const EdgeInsets.all(16.0),
-    //     child: useStripe ? const ProPromotion() : const IAPPurchase(),
-    //   ));
-    // }
-
     final size = MediaQuery.of(context).size;
     final switchModeButton = Align(
       alignment: Alignment.centerRight,
