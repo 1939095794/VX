@@ -189,12 +189,65 @@ class OutboundHandler {
     return OutboundHandler(config: config);
   }
 
+  /// Apply Cloudflare Workers friendly defaults for a node whose server IP
+  /// belongs to a Cloudflare CDN range.  Only fills in fields the user has
+  /// not explicitly configured, so manual choices are never overwritten.
+  ///
+  /// Cloudflare Workers does not support inbound UDP (it only has outbound
+  /// TCP sockets), so UDP-over-TCP is enabled while Hysteria2 / QUIC style
+  /// nodes are skipped.  IPv4 is preferred and TLS session resumption plus
+  /// a Chrome uTLS fingerprint reduce handshake cost / detectability.
+  void _applyCfWorkerDefaults(outboundpb.OutboundHandlerConfig h) {
+    // A node that has not been tested yet has an empty serverIp; skip it.
+    if (serverIp.isEmpty) return;
+    if (ipToCdn(serverIp) != CDN.cloudflare) return;
+
+    // Workers cannot carry real UDP: skip protocols that require it.
+    if (h.hasProtocol()) {
+      final proto = h.protocol.typeUrl.toLowerCase();
+      if (proto.contains('hysteria') || proto.contains('quic')) {
+        return;
+      }
+    }
+
+    if (!h.hasDomainStrategy()) {
+      h.domainStrategy = outboundpb.DomainStrategy.PreferIPv4;
+    }
+    if (!h.hasUot()) {
+      h.uot = true;
+    }
+    // Workers keep-alive is ~400s; do not enable mux, only tune the socket.
+    final transport = h.ensureTransport();
+    final socket = transport.ensureSocket();
+    if (!socket.hasTcpKeepAliveIdle()) {
+      socket.tcpKeepAliveIdle = 30;
+    }
+    if (!socket.hasDialTimeout()) {
+      socket.dialTimeout = 12;
+    }
+
+    // TLS resumption / uTLS only apply when the node actually uses TLS.
+    if (transport.hasTls()) {
+      final tls = transport.tls;
+      if (!tls.hasEnableSessionResumption()) {
+        tls.enableSessionResumption = true;
+      }
+      if (!tls.hasImitate()) {
+        tls.imitate = 'chrome';
+      }
+    }
+  }
+
   HandlerConfig toConfig() {
     final copy = config.deepCopy();
     if (copy.hasOutbound()) {
       copy.outbound.tag = '$id';
+      _applyCfWorkerDefaults(copy.outbound);
     } else {
       copy.chain.tag = '$id';
+      for (final h in copy.chain.handlers) {
+        _applyCfWorkerDefaults(h);
+      }
     }
     return copy;
   }

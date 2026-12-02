@@ -22,6 +22,9 @@ class NodeInfo {
   final Widget country;
   final OutboundHandler handler;
   NodeStats stats;
+  // 本节点累计流量（字节），跨会话由 SharedPreferences 持久化
+  int totalUpload = 0;
+  int totalDownload = 0;
   NodeInfo({
     required this.id,
     required this.name,
@@ -124,8 +127,11 @@ class RealtimeSpeedNotifier extends ChangeNotifier {
   RealtimeSpeedNotifier({
     required XController controller,
     required OutboundRepo outboundRepo,
+    required SharedPreferences prefs,
   }) : _controller = controller,
-       _outboundRepo = outboundRepo {
+       _outboundRepo = outboundRepo,
+       _prefs = prefs {
+    _loadTrafficTotals();
     _statusStream = _controller.statusStream().listen((event) async {
       if (event == XStatus.connected) {
         await _startSpeedStreamIfNeeded();
@@ -155,6 +161,41 @@ class RealtimeSpeedNotifier extends ChangeNotifier {
 
   final XController _controller;
   final OutboundRepo _outboundRepo;
+  final SharedPreferences _prefs;
+
+  // 每节点累计上传/下载字节数，key 后缀为节点 id
+  static const _trafficKeyPrefix = 'nodeTraffic.';
+  final Map<String, int> _totalUploadBytes = {};
+  final Map<String, int> _totalDownloadBytes = {};
+  DateTime _lastTrafficFlush = DateTime.fromMillisecondsSinceEpoch(0);
+
+  void _loadTrafficTotals() {
+    for (final key in _prefs.getKeys()) {
+      if (!key.startsWith(_trafficKeyPrefix)) continue;
+      final id = key.substring(_trafficKeyPrefix.length);
+      if (id.endsWith('.up')) {
+        _totalUploadBytes[id.substring(0, id.length - 3)] =
+            _prefs.getInt(key) ?? 0;
+      } else if (id.endsWith('.down')) {
+        _totalDownloadBytes[id.substring(0, id.length - 5)] =
+            _prefs.getInt(key) ?? 0;
+      }
+    }
+  }
+
+  void _flushTrafficTotals() {
+    final now = DateTime.now();
+    // 节流：避免每 3 秒写盘，至少间隔 10 秒
+    if (now.difference(_lastTrafficFlush).inSeconds < 10) return;
+    _lastTrafficFlush = now;
+    for (final entry in _totalUploadBytes.entries) {
+      _prefs.setInt('$_trafficKeyPrefix${entry.key}.up', entry.value);
+    }
+    for (final entry in _totalDownloadBytes.entries) {
+      _prefs.setInt('$_trafficKeyPrefix${entry.key}.down', entry.value);
+    }
+  }
+
   StreamSubscription<StatsResponse>? _speedStream;
   StreamSubscription<XStatus>? _statusStream;
   StreamSubscription<HandlerBeingUsed>? _handlerBeingUsedStream;
@@ -241,6 +282,13 @@ class RealtimeSpeedNotifier extends ChangeNotifier {
 
   @override
   void dispose() {
+    // 退出时把累计流量落盘
+    for (final entry in _totalUploadBytes.entries) {
+      _prefs.setInt('$_trafficKeyPrefix${entry.key}.up', entry.value);
+    }
+    for (final entry in _totalDownloadBytes.entries) {
+      _prefs.setInt('$_trafficKeyPrefix${entry.key}.down', entry.value);
+    }
     _statusStream?.cancel();
     _statusStream = null;
     _handlerBeingUsedStream?.cancel();
@@ -290,6 +338,15 @@ class RealtimeSpeedNotifier extends ChangeNotifier {
       interval = max(interval, stat.interval);
       uploadTotal += stat.up.toInt();
       downloadTotal += stat.down.toInt();
+
+      // 累计该节点流量（对所有节点统计，含当前未显示的节点）
+      final upBytes = stat.up.toInt();
+      final downBytes = stat.down.toInt();
+      _totalUploadBytes[stat.id] =
+          (_totalUploadBytes[stat.id] ?? 0) + upBytes;
+      _totalDownloadBytes[stat.id] =
+          (_totalDownloadBytes[stat.id] ?? 0) + downBytes;
+
       int? nodeInfoIndex = nodeInfos.indexWhere(
         (element) => element.id == stat.id,
       );
@@ -359,6 +416,12 @@ class RealtimeSpeedNotifier extends ChangeNotifier {
 
     newList.sort((a, b) => b.name.compareTo(a.name));
     nodeInfos = newList;
+    // 同步累计流量到每个节点卡片
+    for (final node in nodeInfos) {
+      node.totalUpload = _totalUploadBytes[node.id] ?? 0;
+      node.totalDownload = _totalDownloadBytes[node.id] ?? 0;
+    }
+    _flushTrafficTotals();
     notifyListeners();
   }
 }
@@ -1581,7 +1644,9 @@ class _NodeCardState extends State<NodeCard> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
-                          '${widget.nodeInfo.serverIp} · ${widget.nodeInfo.handler.displayProtocol()}',
+                          ipToCdn(widget.nodeInfo.serverIp) == CDN.cloudflare
+                              ? '☁ Cloudflare · ${widget.nodeInfo.serverIp} · ${widget.nodeInfo.handler.displayProtocol()}'
+                              : '${widget.nodeInfo.serverIp} · ${widget.nodeInfo.handler.displayProtocol()}',
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
                                 color: Theme.of(
@@ -1734,6 +1799,31 @@ class _NodeCardState extends State<NodeCard> {
                   ),
                 ],
               ),
+            const SizedBox(height: 10),
+            // 本节点累计流量（跨会话累计，每个节点单独计算）
+            Row(
+              children: [
+                Expanded(
+                  child: _StatItem(
+                    label: '总上传',
+                    value: bytesToReadable(widget.nodeInfo.totalUpload),
+                    icon: Icons.arrow_upward_rounded,
+                    color: XPink,
+                    isSelected: false,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _StatItem(
+                    label: '总下载',
+                    value: bytesToReadable(widget.nodeInfo.totalDownload),
+                    icon: Icons.arrow_downward_rounded,
+                    color: XBlue,
+                    isSelected: false,
+                  ),
+                ),
+              ],
+            ),
             // // Chart area
             // if (_selectedChartType != null) ...[
             //   const SizedBox(height: 16),
