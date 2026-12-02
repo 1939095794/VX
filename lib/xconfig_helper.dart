@@ -281,6 +281,8 @@ class XConfigHelper {
   DispatcherConfig _getDispatcherConfig() {
     final config = DispatcherConfig(
       ipv6UseDomain: _persistentStateRepo.changeIpv6ToDomain,
+      // 嗅探策略：内核默认仅对 IP 目标连接嗅探域名（域名目标不重复嗅探）。
+      // 嗅探出的域名用于按域名二次路由、日志展示和 DNS 污染兜底。
       sniff: _persistentStateRepo.sniff,
       fallbackTimeout: _persistentStateRepo.fallbackTimeout,
       sessionStats: true,

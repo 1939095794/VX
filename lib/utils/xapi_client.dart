@@ -333,6 +333,44 @@ class XApiClient {
     return _xApiClient.speedTest(request);
   }
 
+  /// 非 Cloudflare 节点的测速目标：OVH 官方 1MB 测速文件（非 CF CDN）。
+  static const String cfSpeedTestUrl =
+      'https://proof.ovh.net/files/1Mb.dat';
+
+  /// 为 CF 节点测速，返回每个节点 id 对应的下载速度（字节/秒）。
+  ///
+  /// 内核的 speedTest 目标硬编码为 Cloudflare 自家 CDN（自家测自家，结果虚高），
+  /// 无法从 App 层改 URL。这里改用通用 download API 访问非 CF 的 OVH 文件，
+  /// 每个节点单独完整下载并计时，避免多节点分担同一文件导致速度被低估。
+  /// 返回值的单位与内核 speedTest.down 一致（字节/秒），可直接用 bytesToMbps 换算。
+  Future<Map<int, int>> cfSpeedTest(
+    Iterable<HandlerConfig> configs,
+    Iterable<int> ids,
+  ) async {
+    await _completer.future;
+    final configList = configs.toList();
+    final idList = ids.toList();
+    final result = <int, int>{};
+    for (var i = 0; i < configList.length; i++) {
+      final id = i < idList.length ? idList[i] : i;
+      final sw = Stopwatch()..start();
+      try {
+        final rsp = await _xApiClient.download(
+          DownloadRequest(url: cfSpeedTestUrl, handlers: [configList[i]]),
+        );
+        sw.stop();
+        final elapsed = sw.elapsedMilliseconds <= 0 ? 1 : sw.elapsedMilliseconds;
+        final bytes = rsp.data.length;
+        result[id] = bytes > 0 ? (bytes * 1000 / elapsed).round() : 0;
+      } catch (e) {
+        sw.stop();
+        logger.e('cfSpeedTest node ${id} error', error: e);
+        result[id] = 0;
+      }
+    }
+    return result;
+  }
+
   // Future<GeoIPResponse> geoIP(GeoIPRequest request) async {
   //   await _completer.future;
   //   if (!File(await getGeoIPPath()).existsSync()) {
