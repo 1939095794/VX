@@ -2503,6 +2503,45 @@ abstract class AppLocalizations {
   /// **'Sniff'**
   String get sniff;
 
+  /// Describes what sniffing does and why it should stay enabled.
+  String get sniffDesc;
+
+  /// Hint that toggling sniff restarts the proxy.
+  String get sniffRestartHint;
+
+  /// Label for sniff diagnostics.
+  String get sniffStats;
+
+  /// Sniff diagnostics summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent connections: {total} total, {hit} with sniffed domains ({rate}%), {proto} with a detected protocol.'**
+  String sniffStatsDesc(int total, int hit, double rate, int proto);
+
+  /// Shown when no connections have been recorded yet.
+  String get sniffNoData;
+
+  /// Label for the TCP/UDP fast connection preset.
+  String get fastConnect;
+
+  /// Description for the fast connection preset.
+  String get fastConnectDesc;
+
+  /// Low latency preset label.
+  String get fastConnectPresetLatency;
+
+  /// Balanced preset label.
+  String get fastConnectPresetBalanced;
+
+  /// Stable long connection preset label.
+  String get fastConnectPresetStable;
+
+  /// Snackbar shown after applying a preset.
+  String get fastConnectApplied;
+
+  /// Hint that Mux should stay off for Cloudflare Workers nodes.
+  String get muxCloudflareHint;
+
   /// No description provided for @proxyShareDesc.
   ///
   /// In en, this message translates to:
