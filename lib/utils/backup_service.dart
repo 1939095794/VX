@@ -57,7 +57,8 @@ class BackupSerevice extends ChangeNotifier {
   final DatabaseProvider databaseProvider;
   final SyncService _syncService;
 
-  bool get canUpload => _authProvider.state.user?.pro ?? false;
+  // [ad-free fork] 云备份对所有用户开放，去除 Pro 门控。
+  bool get canUpload => true;
   String get _userId => _authProvider.state.user?.id ?? '';
   bool uploading = false;
   bool restoring = false;

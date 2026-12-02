@@ -1,4 +1,7 @@
 name: Sync Latest Prerelease Assets to R2
+concurrency:
+  group: release-release_assets_to_r2
+  cancel-in-progress: false
 
 on:
   workflow_dispatch:
