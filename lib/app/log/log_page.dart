@@ -157,6 +157,31 @@ class _LogPageState extends State<LogPage> {
     );
   }
 
+  Widget _buildSniffStats(Iterable<XLog> logs) {
+    final loc = AppLocalizations.of(context)!;
+    int total = 0;
+    int hit = 0;
+    int proto = 0;
+    for (final log in logs) {
+      if (log is SessionInfo) {
+        total++;
+        if (log.sniffDomain.isNotEmpty) hit++;
+        if (log.sniffProtocol != null && log.sniffProtocol!.isNotEmpty) {
+          proto++;
+        }
+      }
+    }
+    final text = total == 0
+        ? loc.sniffNoData
+        : loc.sniffStatsDesc(total, hit, hit * 100.0 / total, proto);
+    return Text(
+      '${loc.sniffStats}: $text',
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -297,7 +322,9 @@ class _LogPageState extends State<LogPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             filter,
-                            const Gap(10),
+                            const Gap(6),
+                            _buildSniffStats(state.logs),
+                            const Gap(6),
                             Expanded(
                               child: Padding(
                                 padding: const EdgeInsets.only(

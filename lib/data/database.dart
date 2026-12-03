@@ -1890,9 +1890,257 @@ Future<void> insertDefault(
             mode: InsertMode.insertOrIgnore,
           );
     }
+    // 修复老版本数据库里"直连模式"的 DNS 配置。
+    await repairDirectDns(al, database);
+    // 修复老版本的 FakeDNS 开关与明文 proxy DNS 配置。
+    await repairProxyDns(al, pref, database);
   } catch (e, stackTrace) {
     logger.e("Error inserting default data", error: e, stackTrace: stackTrace);
     fatalMessageDialog(al.insertDefaultError(e.toString()));
+  }
+}
+
+/// 修复老版本数据库里"直连模式"的 DNS 配置。
+///
+/// 背景: 早期版本的直连 DNS 服务器把兜底地址写成 `['1.1.1.1:53', 国内DNS...]`,
+/// 并且"直连"模式的路由规则里缺少"直连 DNS 服务器 -> 直连出口"这一条。
+/// 由于 dnsServers 表用 `insertOrIgnore` 写入、customRouteModes 也只在首次建库
+/// 时插入, 已经安装过的用户升级后拿不到修好的配置, 直连时仍会把域名交给
+/// 1.1.1.1 解析 —— 而 vx-core 的 DnsServerConcurrent 是并发问所有 nameserver
+/// 取最先返回者, 国内网络对境外 DNS 的抢答式污染会让国内站点被解析到海外节点,
+/// 表现为"本来能访问的网站开了直连反而打不开"。
+///
+/// 这里做一次幂等修复: 只在检测到旧值时才改写, 用户自己改过的配置不会被覆盖。
+Future<void> repairDirectDns(AppLocalizations al, AppDatabase database) async {
+  try {
+    // 以 DefaultRouteMode.getDnsServerConfigs 为唯一真源, 避免这里的修复逻辑
+    // 和新建库时的默认值出现分歧(该函数内部按国家选择 DNS)。
+    final defaults = DefaultRouteMode.direct.getDnsServerConfigs(al: al);
+    final directDefaults = defaults.where((e) => e.name == al.dnsServerDirect);
+    if (directDefaults.isEmpty || !directDefaults.first.hasPlainDnsServer()) {
+      return;
+    }
+    final expected = directDefaults.first.plainDnsServer.addresses.toList();
+    // 1) 直连 DNS 服务器的兜底地址里去掉 1.1.1.1, 并补齐国内公共 DNS。
+    final row =
+        await (database.select(database.dnsServers)
+              ..where((tbl) => tbl.name.equals(al.dnsServerDirect)))
+            .getSingleOrNull();
+    final cfg = row?.dnsServer;
+    if (cfg != null && cfg.hasPlainDnsServer()) {
+      final old = cfg.plainDnsServer.addresses;
+      if (old.contains('1.1.1.1:53')) {
+        final fixed = old.where((e) => e != '1.1.1.1:53').toList();
+        for (final server in expected) {
+          if (!fixed.contains(server)) {
+            fixed.add(server);
+          }
+        }
+        // 用显式构造而不是 deepCopy, 只改地址列表, 其余字段原样保留。
+        final updated = dns.DnsServerConfig(
+          name: cfg.name,
+          clientIp: cfg.clientIp,
+          cacheDuration: cfg.cacheDuration,
+          ipTags: cfg.ipTags,
+          plainDnsServer: dns.PlainDnsServer(
+            addresses: fixed,
+            useDefaultDns: cfg.plainDnsServer.useDefaultDns,
+          ),
+        );
+        await (database.update(
+          database.dnsServers,
+        )..where((tbl) => tbl.name.equals(al.dnsServerDirect))).write(
+          DnsServersCompanion(dnsServer: Value(updated)),
+        );
+      }
+    }
+    // 2) "直连"模式的路由规则里补上"直连 DNS 服务器 -> 直连出口"。
+    final mode =
+        await (database.select(database.customRouteModes)..where(
+              (tbl) =>
+                  tbl.name.equals(DefaultRouteMode.direct.toLocalString(al)),
+            ))
+            .getSingleOrNull();
+    if (mode != null) {
+      final rules = mode.routerConfig.rules;
+      final hasDirectDnsRule = rules.any(
+        (rule) => rule.ruleName == al.ruleNameDirectDnsServerGoDirect,
+      );
+      if (!hasDirectDnsRule) {
+        final newRules = <RuleConfig>[
+          RuleConfig(
+            ruleName: al.ruleNameDirectDnsServerGoDirect,
+            conditions: [
+              Condition(inboundTags: [al.dnsServerDirect]),
+            ],
+            outboundTag: directHandlerTag,
+          ),
+          ...rules,
+        ];
+        await (database.update(
+          database.customRouteModes,
+        )..where((tbl) => tbl.id.equals(mode.id))).write(
+          CustomRouteModesCompanion(
+            routerConfig: Value(RouterConfig(rules: newRules)),
+          ),
+        );
+      }
+    }
+  } catch (e, stackTrace) {
+    // 修复失败不影响启动, 只记录日志。
+    logger.e("Error repairing direct dns", error: e, stackTrace: stackTrace);
+  }
+}
+
+/// 一次性修复老版本用户的 FakeDNS / proxy DNS 配置。
+///
+/// 新版本默认关闭 FakeDNS, proxy DNS 改为国内加密 DoT 并走直连出站(不再
+/// 依赖代理节点)。但 dnsServers / customRouteModes 用 insertOrIgnore 写入,
+/// 老用户升级后数据库里仍留着旧值(明文 1.1.1.1:53 或旧的 1.1.1.1:853 DoT,
+/// 以及"代理 DNS -> 代理选择器"的出站规则); pref 的 fakeDns 也已被显式写成
+/// true。这里做幂等修复: 只在检测到旧值时改写, 用户自己改过的配置不会被覆盖。
+Future<void> repairProxyDns(
+  AppLocalizations al,
+  SharedPreferences pref,
+  AppDatabase database,
+) async {
+  try {
+    // 1) 关闭旧版本默认打开的 FakeDNS 开关。
+    if (pref.getBool('fakeDns') == true) {
+      await pref.setBool('fakeDns', false);
+    }
+    // 2) 把旧的 proxy DNS (明文 1.1.1.1:53 或国内加密 DoT
+    //    223.5.5.5:853/120.53.53.53:853) 升级为经代理的境外加密 DoT。
+    //    期望地址以 DefaultRouteMode 为唯一真源, 避免修复逻辑和新建库默认值出现分歧。
+    final proxyDefaults = DefaultRouteMode.proxyAll
+        .getDnsServerConfigs(al: al)
+        .where((e) => e.name == al.dnsServerProxy);
+    final newProxyDns = proxyDefaults.isNotEmpty &&
+            proxyDefaults.first.hasTlsDnsServer()
+        ? proxyDefaults.first.tlsDnsServer.addresses.toList()
+        : <String>['1.1.1.1:853', '8.8.8.8:853'];
+    final row =
+        await (database.select(database.dnsServers)
+              ..where((tbl) => tbl.name.equals(al.dnsServerProxy)))
+            .getSingleOrNull();
+    final cfg = row?.dnsServer;
+    final isOldPlain = cfg != null &&
+        cfg.hasPlainDnsServer() &&
+        cfg.plainDnsServer.addresses.contains('1.1.1.1:53');
+    final isOldDomesticTls = cfg != null &&
+        cfg.hasTlsDnsServer() &&
+        cfg.tlsDnsServer.addresses.any(
+          (a) => a == '223.5.5.5:853' || a == '120.53.53.53:853',
+        );
+    if (isOldPlain || isOldDomesticTls) {
+      final updated = dns.DnsServerConfig(
+        name: cfg!.name,
+        clientIp: cfg.clientIp,
+        cacheDuration: cfg.cacheDuration,
+        ipTags: cfg.ipTags,
+        tlsDnsServer: dns.TlsDnsServer(addresses: newProxyDns),
+      );
+      await (database.update(database.dnsServers)
+            ..where((tbl) => tbl.name.equals(al.dnsServerProxy))).write(
+        DnsServersCompanion(dnsServer: Value(updated)),
+      );
+    }
+    // 3) 清理老用户路由模式里指向 FakeDNS 服务器的 dnsRules。
+    // 这些规则会把代理域名解析成 198.18.0.0/15 的假 IP; 关掉 FakeDNS 开关后
+    // 必须一并移除, 否则代理域名查询会落到已不存在的假 DNS 服务器上而失败。
+    final modes = await (database.select(database.customRouteModes)).get();
+    for (final mode in modes) {
+      final dnsRules = mode.dnsRules.rules;
+      if (dnsRules.any((r) => r.dnsServerName == dnsServerFake)) {
+        final kept = dnsRules
+            .where((r) => r.dnsServerName != dnsServerFake)
+            .toList();
+        // 只更新 dnsRules 字段, routerConfig 原样不动。
+        await (database.update(database.customRouteModes)
+              ..where((tbl) => tbl.id.equals(mode.id))).write(
+          CustomRouteModesCompanion(
+            dnsRules: Value(dns.DnsRules(rules: kept)),
+          ),
+        );
+      }
+    }
+    // 4) 把"代理 DNS 服务器 -> 直连出站"的路由规则恢复为走代理选择器,
+    //    让代理域名由节点侧解析得到未污染的 IP。节点连不上时的降级由
+    //    proxyDnsFallback 串行 DNS 完成。只改我们默认的规则。
+    final ruleModes = await (database.select(database.customRouteModes)).get();
+    for (final mode in ruleModes) {
+      final rules = mode.routerConfig.rules;
+      var modified = false;
+      final newRules = <RuleConfig>[];
+      for (final rule in rules) {
+        if (rule.ruleName == al.ruleNameProxyDnsServerGoProxy &&
+            rule.outboundTag == directHandlerTag) {
+          newRules.add(
+            rule.deepCopy()
+              ..clearOutboundTag()
+              ..selectorTag = defaultProxySelectorTag,
+          );
+          modified = true;
+        } else {
+          newRules.add(rule);
+        }
+      }
+      if (modified) {
+        await (database.update(database.customRouteModes)
+              ..where((tbl) => tbl.id.equals(mode.id))).write(
+          CustomRouteModesCompanion(
+            routerConfig: Value(RouterConfig(rules: newRules)),
+          ),
+        );
+      }
+    }
+    // 5) 把指向旧代理 DNS 的 dnsRules 改为指向 proxyDnsFallback 串行 DNS,
+    //    并补齐串行 DNS 服务器记录 (含直连成员)。
+    for (final mode in ruleModes) {
+      final dnsRules = mode.dnsRules.rules;
+      var modified = false;
+      final newRules = <dns.DnsRuleConfig>[];
+      for (final rule in dnsRules) {
+        if (rule.dnsServerName == al.dnsServerProxy) {
+          newRules.add(
+            rule.deepCopy()..dnsServerName = proxyDnsFallback,
+          );
+          modified = true;
+        } else {
+          newRules.add(rule);
+        }
+      }
+      if (modified) {
+        await (database.update(database.customRouteModes)
+              ..where((tbl) => tbl.id.equals(mode.id))).write(
+          CustomRouteModesCompanion(
+            dnsRules: Value(dns.DnsRules(rules: newRules)),
+          ),
+        );
+      }
+    }
+    final fallbackRow =
+        await (database.select(database.dnsServers)
+              ..where((tbl) => tbl.name.equals(proxyDnsFallback)))
+            .getSingleOrNull();
+    if (fallbackRow == null) {
+      for (final mode in DefaultRouteMode.values) {
+        for (final serial in mode.getSerialDnsServers(al: al)) {
+          await (database.into(database.dnsServers)).insert(
+            DnsServersCompanion(
+              name: Value(serial.name),
+              dnsServer: const Value.absent(),
+              concurrentDnsServer: const Value.absent(),
+              serialDnsServer: Value(serial),
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+        }
+      }
+    }
+  } catch (e, stackTrace) {
+    // 修复失败不影响启动, 只记录日志。
+    logger.e("Error repairing proxy dns", error: e, stackTrace: stackTrace);
   }
 }
 
@@ -1926,6 +2174,18 @@ Future<void> insertDefaultRouteMode(
               DnsServersCompanion(
                 name: Value(server.name),
                 dnsServer: Value(server),
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+      }
+      // serial dns servers (proxy-first, fallback to direct)
+      for (var serial in mode.getSerialDnsServers(al: al)) {
+        await database
+            .into(database.dnsServers)
+            .insert(
+              DnsServersCompanion(
+                name: Value(serial.name),
+                serialDnsServer: Value(serial),
               ),
               mode: InsertMode.insertOrIgnore,
             );

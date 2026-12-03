@@ -281,6 +281,8 @@ class XConfigHelper {
   DispatcherConfig _getDispatcherConfig() {
     final config = DispatcherConfig(
       ipv6UseDomain: _persistentStateRepo.changeIpv6ToDomain,
+      // 嗅探策略：内核默认仅对 IP 目标连接嗅探域名（域名目标不重复嗅探）。
+      // 嗅探出的域名用于按域名二次路由、日志展示和 DNS 污染兜底。
       sniff: _persistentStateRepo.sniff,
       fallbackTimeout: _persistentStateRepo.fallbackTimeout,
       sessionStats: true,
@@ -587,8 +589,15 @@ class XConfigHelper {
         .getSingle();
     config.dnsHijack.dnsRules.addAll(customRouteMode.dnsRules.rules);
     for (final rule in customRouteMode.dnsRules.rules) {
-      // the dns server is not in the config, add it
-      if (!config.dnsServers.any((e) => e.name == rule.dnsServerName)) {
+      // the dns server is not in the config, add it.
+      // dedupe across all three kinds: a serial/concurrent dns server is not
+      // in config.dnsServers, so multiple rules pointing at the same one
+      // would otherwise add it repeatedly.
+      if (!config.dnsServers.any((e) => e.name == rule.dnsServerName) &&
+          !config.serialDnsServers.any((e) => e.name == rule.dnsServerName) &&
+          !config.concurrentDnsServers.any(
+            (e) => e.name == rule.dnsServerName,
+          )) {
         final dnsServer = await _databaseProvider.database.managers.dnsServers
             .filter((e) => e.name.equals(rule.dnsServerName))
             .getSingleOrNull();

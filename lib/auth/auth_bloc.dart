@@ -125,13 +125,8 @@ class AuthState extends Equatable {
 
   bool get isAuthenticated => user != null;
 
-  /// whether unlock pro features
-  bool get proUser {
-    if (isActivated) {
-      return true;
-    }
-    return user?.isProUser ?? false;
-  }
+  /// [ad-free fork] 所有用户（含未登录）视为已解锁：无广告、无付费门控。
+  bool get proUser => true;
 
   @override
   List<Object?> get props => [user, isActivated];
