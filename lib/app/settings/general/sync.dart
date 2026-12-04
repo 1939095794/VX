@@ -30,7 +30,6 @@ import 'package:vx/pref_helper.dart';
 import 'package:vx/utils/backup_service.dart';
 import 'package:vx/utils/logger.dart';
 import 'package:vx/widgets/circular_progress_indicator.dart';
-import 'package:vx/widgets/pro_promotion.dart';
 import 'package:vx/widgets/text_divider.dart';
 
 class SyncPage extends StatefulWidget {

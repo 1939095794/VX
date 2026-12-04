@@ -548,6 +548,57 @@
   "pro": "永久Pro账户",
   "proxyShare": "代理共享",
   "sniff": "嗅探",
+
+  "sniffDesc": "对没有域名信息的连接（例如纯 IP 目标）嗅探出真实域名，用于按域名二次路由、日志显示和 DNS 污染兜底。对本来就是域名的连接不会重复嗅探。关闭后，代理域名的连接可能无法按域名正确路由，QUIC/UDP 等流量可能异常。",
+
+  "sniffRestartHint": "修改此开关会重启代理，正在进行的连接会短暂中断。",
+  "sniffStats": "嗅探统计",
+
+  "sniffStatsDesc": "最近的连接中：{total} 条连接，{hit} 条嗅探到域名（{rate}%），其中 {proto} 条识别出协议。",
+
+  "@sniffStatsDesc": {
+
+    "description": "Sniff diagnostics placeholders",
+
+    "parameters": {
+
+      "total": {
+
+        "type": "int"
+
+      },
+
+      "hit": {
+
+        "type": "int"
+
+      },
+
+      "rate": {
+
+        "type": "double"
+
+      },
+
+      "proto": {
+
+        "type": "int"
+
+      }
+
+    }
+
+  }
+,
+
+  "sniffNoData": "暂无连接记录",
+  "fastConnect": "TCP/UDP 快速连接",
+  "fastConnectDesc": "一键优化 TCP 与 UDP 的连接超时参数。使用 Cloudflare Workers 搭建的节点建议选择「低延迟」预设；更改后需重启代理生效。",
+  "fastConnectPresetLatency": "低延迟（Cloudflare 推荐）",
+  "fastConnectPresetBalanced": "均衡",
+  "fastConnectPresetStable": "稳定长连接",
+  "fastConnectApplied": "已应用快速连接预设，请重启代理生效",
+  "muxCloudflareHint": "使用 Cloudflare Workers 搭建的节点建议保持 Mux 关闭，以减少多层封装带来的延迟。",
   "proxyShareDesc": "启动VPN后开启HTTP和SOCKS入站，以使局域网内其他设备通过本机上网。（入站名称为“proxyShare”）",
   "loginSuccess": "登录成功",
   "emailLogin": "邮箱登录",

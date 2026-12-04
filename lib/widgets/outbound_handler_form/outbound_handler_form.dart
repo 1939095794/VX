@@ -82,8 +82,6 @@ import 'package:vx/widgets/add_button.dart';
 import 'package:vx/widgets/delete_menu_anchor.dart';
 import 'package:vx/widgets/form_container.dart';
 import 'package:vx/widgets/form_dialog.dart';
-import 'package:vx/widgets/pro_icon.dart';
-import 'package:vx/widgets/pro_promotion.dart';
 import 'package:vx/widgets/text_divider.dart';
 part 'transport.dart';
 part 'transport_header.dart';
@@ -630,6 +628,12 @@ class OutboundHandlerFormState extends State<OutboundHandlerForm>
                     title: Text(
                       AppLocalizations.of(context)!.outboundMux,
                       style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    subtitle: Text(
+                      AppLocalizations.of(context)!.muxCloudflareHint,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                     value: _enableMux,
                     onChanged: (v) {

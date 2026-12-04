@@ -1,4 +1,7 @@
 name: Build Linux
+concurrency:
+  group: release-linux
+  cancel-in-progress: false
 
 on:
   # push:
@@ -13,12 +16,22 @@ jobs:
     # Pin 24.04: ubuntu-latest (26+) ships rpm 6.x where %install cwd is
     # BUILD/<pkg>-build, so fastforge's relative `cp -r vx/*` fails.
     runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
+      build_number: ${{ steps.bump.outputs.build_number }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
+
+      - name: Bump version
+        id: bump
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: bash .github/scripts/bump-version.sh
 
       - name: Checkout dependencies
         env:
@@ -95,9 +108,9 @@ jobs:
           path: |
             ~/.pub-cache
             ${{ github.workspace }}/.dart_tool
-          key: pub-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
+          key: pub-${{ runner.arch }}-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
           restore-keys: |
-            pub-${{ runner.os }}-
+            pub-${{ runner.arch }}-${{ runner.os }}-
 
       - name: Get dependencies
         run: flutter pub get
@@ -126,6 +139,7 @@ jobs:
           --targets deb
 
       - name: Upload debug symbols (Linux x64 DEB)
+        continue-on-error: true
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: flutter pub run sentry_dart_plugin
@@ -140,9 +154,12 @@ jobs:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
         run: |
           VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
-          gh release upload v$VERSION_NAME \
+          TAG="v${VERSION_NAME}"
+          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
+          gh release upload "$TAG" \
             dist/vx-x64.deb \
-            --repo ${{ github.repository_owner }}/vx \
+            --repo ${{ github.repository }} \
             --clobber
 
       - name: Checkout code
@@ -190,13 +207,20 @@ jobs:
           path: |
             ~/.pub-cache
             ${{ github.workspace }}/.dart_tool
-          key: pub-rpm-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
+          key: pub-rpm-${{ runner.arch }}-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
           restore-keys: |
-            pub-rpm-${{ runner.os }}-
-            pub-${{ runner.os }}-
+            pub-rpm-${{ runner.arch }}-${{ runner.os }}-
+            pub-${{ runner.arch }}-${{ runner.os }}-
 
       - name: Get dependencies
         run: flutter pub get
+
+      - name: Reactivate fastforge (RPM)
+        run: |
+          # 二次 checkout 后的 flutter pub get 会从 actions/cache 恢复 ~/.pub-cache，
+          # 其中的 global_packages/fastforge 由另一套 Dart 编译，kernel 版本不兼容，必须重建。
+          rm -rf ~/.pub-cache/global_packages/fastforge
+          dart pub global activate fastforge
 
       - name: Package RPM
         env:
@@ -206,6 +230,7 @@ jobs:
           --build-dart-define=RPM=true --targets rpm
 
       - name: Upload debug symbols (Linux x64 RPM)
+        continue-on-error: true
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: flutter pub run sentry_dart_plugin
@@ -220,19 +245,49 @@ jobs:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
         run: |
           VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
-          gh release upload v$VERSION_NAME \
+          TAG="v${VERSION_NAME}"
+          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
+          gh release upload "$TAG" \
             dist/vx-x64.rpm \
-            --repo ${{ github.repository_owner }}/vx \
+            --repo ${{ github.repository }} \
             --clobber
+      - name: Clean up empty release on failure
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: |
+          TAG="v${{ steps.bump.outputs.version }}"
+          if [ -z "${{ steps.bump.outputs.version }}" ]; then
+            echo "no version claimed, nothing to clean"
+            exit 0
+          fi
+          COUNT=$(gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets | length' 2>/dev/null || echo missing)
+          if [ "$COUNT" = "0" ]; then
+            echo "deleting empty release $TAG"
+            gh release delete "$TAG" --repo "${{ github.repository }}" --yes --cleanup-tag || true
+          else
+            echo "release $TAG has $COUNT asset(s), keeping it"
+          fi
 
 
   build-linux-arm64:
+    needs: build-linux-x64
     runs-on: ubuntu-24.04-arm
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
-        
+
+      - name: Align version with x64 job
+        run: |
+          V="${{ needs.build-linux-x64.outputs.version }}"
+          B="${{ needs.build-linux-x64.outputs.build_number }}"
+          if [ -z "$V" ]; then echo "::error::missing version from build-linux-x64"; exit 1; fi
+          sed -i "s/^version: .*/version: ${V}+${B}/" pubspec.yaml
+          grep "^version:" pubspec.yaml
+
       - name: Checkout dependencies
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
@@ -328,15 +383,19 @@ jobs:
           path: |
             ~/.pub-cache
             ${{ github.workspace }}/.dart_tool
-          key: pub-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
+          key: pub-${{ runner.arch }}-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
           restore-keys: |
-            pub-${{ runner.os }}-
+            pub-${{ runner.arch }}-${{ runner.os }}-
 
       - name: Get dependencies
         run: flutter pub get
 
       - name: Install fastforge
-        run: dart pub global activate fastforge
+        run: |
+          # 清掉 x64 job 通过 pub-cache 缓存带过来的 fastforge 快照，
+          # 它由另一套 Dart 编译，kernel 版本不兼容会报 Invalid kernel binary format version
+          rm -rf ~/.pub-cache/global_packages/fastforge
+          dart pub global activate fastforge
 
       - name: Copy .so and executable from artifact to tm-plugin/tm_linux/assets
         run: |
@@ -373,9 +432,12 @@ jobs:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
         run: |
           VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
-          gh release upload v$VERSION_NAME \
+          TAG="v${VERSION_NAME}"
+          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
+          gh release upload "$TAG" \
             dist/vx-arm64.deb \
-            --repo ${{ github.repository_owner }}/vx \
+            --repo ${{ github.repository }} \
             --clobber
 
       - name: Checkout code
@@ -422,13 +484,20 @@ jobs:
           path: |
             ~/.pub-cache
             ${{ github.workspace }}/.dart_tool
-          key: pub-rpm-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
+          key: pub-rpm-${{ runner.arch }}-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
           restore-keys: |
-            pub-rpm-${{ runner.os }}-
-            pub-${{ runner.os }}-
+            pub-rpm-${{ runner.arch }}-${{ runner.os }}-
+            pub-${{ runner.arch }}-${{ runner.os }}-
 
       - name: Get dependencies
         run: flutter pub get
+
+      - name: Reactivate fastforge (RPM)
+        run: |
+          # 二次 checkout 后的 flutter pub get 会从 actions/cache 恢复 ~/.pub-cache，
+          # 其中的 global_packages/fastforge 由另一套 Dart 编译，kernel 版本不兼容，必须重建。
+          rm -rf ~/.pub-cache/global_packages/fastforge
+          dart pub global activate fastforge
 
       - name: Package RPM
         env:
@@ -452,9 +521,12 @@ jobs:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
         run: |
           VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
-          gh release upload v$VERSION_NAME \
+          TAG="v${VERSION_NAME}"
+          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
+          gh release upload "$TAG" \
             dist/vx-arm64.rpm \
-            --repo ${{ github.repository_owner }}/vx \
+            --repo ${{ github.repository }} \
             --clobber
 
     # steps:
@@ -602,7 +674,7 @@ jobs:
     #       VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
     #       gh release upload v$VERSION_NAME \
     #         dist-arm64/vx-arm64.rpm \
-    #         --repo ${{ github.repository_owner }}/vx \
+    #         --repo ${{ github.repository }} \
     #         --clobber
 
     #   - name: Upload rp, to R2
@@ -671,7 +743,7 @@ jobs:
     #       VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: \(.*\)+.*/\1/')
     #       gh release upload v$VERSION_NAME \
     #         dist-arm64/vx-arm64.deb \
-    #         --repo ${{ github.repository_owner }}/vx \
+    #         --repo ${{ github.repository }} \
     #         --clobber
 
     #   - name: Upload deb to R2

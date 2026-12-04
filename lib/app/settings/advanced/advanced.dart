@@ -135,6 +135,8 @@ class AdvancedScreen extends StatelessWidget {
               const AndroidSplitTunnelSetting(),
             ],
             const Divider(),
+            const FastConnectSetting(),
+            const Divider(),
             const DialerSetting(),
             const Divider(),
             const PolicyTimeoutSetting(),
@@ -191,6 +193,20 @@ class _SniffSettingState extends State<SniffSetting> {
               ),
               Switch(value: _sniffing, onChanged: _toggleSniffing),
             ],
+          ),
+          const Gap(6),
+          Text(
+            AppLocalizations.of(context)!.sniffDesc,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const Gap(4),
+          Text(
+            AppLocalizations.of(context)!.sniffRestartHint,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -933,6 +949,83 @@ class _AndroidSplitTunnelSettingState extends State<AndroidSplitTunnelSetting> {
             value: AndroidSplitTunnelMode.whitelistProxy,
             groupValue: _mode,
             onChanged: _setMode,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One-tap TCP/UDP connection timeout presets.  The low-latency preset is
+/// tailored for Cloudflare Workers based nodes (short handshake, quick stall
+/// detection).  Restarting the proxy is required for the new values to apply.
+class FastConnectSetting extends StatefulWidget {
+  const FastConnectSetting({super.key});
+
+  @override
+  State<FastConnectSetting> createState() => _FastConnectSettingState();
+}
+
+class _FastConnectSettingState extends State<FastConnectSetting> {
+  // preset values: [directDial, globalDial, handshake, connIdle, udpIdle]
+  static const Map<String, List<int>> _presets = {
+    'latency': [12, 12, 3, 45, 60],
+    'balanced': [16, 16, 4, 60, 120],
+    'stable': [20, 20, 6, 120, 180],
+  };
+
+  void _applyPreset(String key) async {
+    final v = _presets[key]!;
+    final pref = context.read<SharedPreferences>();
+    pref.setDirectDialingTimeout(v[0]);
+    pref.setGlobalDialTimeout(v[1]);
+    pref.setPolicyHandshakeTimeout(v[2]);
+    pref.setPolicyConnectionIdleTimeout(v[3]);
+    pref.setPolicyUdpIdleTimeout(v[4]);
+    try {
+      await context.read<XController>().restart();
+    } catch (e) {
+      logger.e('Failed to apply fast connection preset', error: e);
+    }
+    if (mounted) {
+      snack(AppLocalizations.of(context)!.fastConnectApplied);
+    }
+  }
+
+  Widget _presetButton(BuildContext context, String label, String key) {
+    return Expanded(
+      child: OutlinedButton(
+        onPressed: () => _applyPreset(key),
+        child: Text(label, textAlign: TextAlign.center),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 6, left: 16, right: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(loc.fastConnect, style: Theme.of(context).textTheme.bodyLarge),
+          const Gap(6),
+          Text(
+            loc.fastConnectDesc,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const Gap(8),
+          Row(
+            children: [
+              _presetButton(context, loc.fastConnectPresetLatency, 'latency'),
+              const Gap(8),
+              _presetButton(context, loc.fastConnectPresetBalanced, 'balanced'),
+              const Gap(8),
+              _presetButton(context, loc.fastConnectPresetStable, 'stable'),
+            ],
           ),
         ],
       ),
