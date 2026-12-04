@@ -16,7 +16,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:ads/ad.dart';
 import 'package:drift/drift.dart' hide Column;
 import 'package:drift/native.dart';
 import 'package:drift/remote.dart';
@@ -27,7 +26,6 @@ import 'package:gap/gap.dart';
 import 'package:provider/provider.dart';
 import 'package:vx/app/layout_provider.dart';
 import 'package:vx/app/server/add_ssh_key.dart';
-import 'package:vx/auth/auth_bloc.dart';
 import 'package:vx/data/database_provider.dart';
 import 'package:vx/data/sync.dart';
 import 'package:vx/l10n/app_localizations.dart';
@@ -224,7 +222,6 @@ class _SshKeysState extends State<SshKeys> {
                     ),
                   ),
                   const SliverToBoxAdapter(child: SizedBox(height: 10)),
-                  if (!context.watch<AuthBloc>().state.proUser) const Ads(),
                   const SliverToBoxAdapter(child: SizedBox(height: 70)),
                 ],
               ),

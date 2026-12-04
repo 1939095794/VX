@@ -53,6 +53,8 @@ const ruBlock = 'RU Block';
 const ruBlockAll = 'RU Block(All)';
 
 const dnsServerFake = 'Fake DNS Server';
+// 串行 DNS 的逻辑名: 代理域名先经代理节点查询, 超时后自动降级到直连 DNS。
+const proxyDnsFallback = 'Proxy DNS Fallback';
 const internalDnsProxy = 'internal-dns-proxy';
 const internalDnsDirect = 'internal-dns-direct';
 const publicIpTag = 'Public';
@@ -118,6 +120,29 @@ enum DefaultRouteMode {
 
   List<DnsServerConfig> getDnsServerConfigs({required AppLocalizations al}) {
     final country = getUserCountryFromLocale();
+    // 直连(DNS)服务器的兜底地址里不能出现 1.1.1.1 这类境外 DNS。
+    //
+    // 原因: vx-core 的 DnsServerConcurrent.send() 会把同一个查询**并发**
+    // 发给所有 nameserver, 并采用最先返回的那个响应。在中国网络里, 对境外
+    // DNS 的 UDP 53 查询普遍存在抢答式污染, 污染响应往往比真实响应先到,
+    // 于是国内站点会被解析到错误的海外 CDN 节点(实测: taobao.com 经 1.1.1.1
+    // 得到 155.102.54.176, 而 223.5.5.5 得到国内的 120.226.190.161),
+    // 在直连模式下就表现为"本来能访问的网站打不开"。
+    //
+    // 正常情况下这个地址列表不会被用到 —— PlainDnsServer.useDefaultDns
+    // 会先取物理网卡的 DNS(运营商 DNS), 只有在物理网卡 DNS 全部不可用时
+    // 才回退到这里。而恰恰是"全部不可用"这个兜底场景最容易发生在国内网络
+    // (DNS 探测包被 TUN 环路/污染干扰), 一旦回退到 1.1.1.1 就必然解析失败
+    // 或解析到错误节点。所以兜底地址一律使用国内公共 DNS。
+    //
+    // proxy DNS 已改为国内加密 DoT 并走直连出站(不依赖代理节点), 见下方服务器配置。
+    final localCountryDns = countryDnsServers[country] ?? const <String>[];
+    final directDnsAddresses = <String>{
+      ...localCountryDns,
+      '223.5.5.5:53',
+      '119.29.29.29:53',
+      '180.76.76.76:53',
+    }.toList();
     return [
       DnsServerConfig(
         name: dnsServerFake,
@@ -125,17 +150,41 @@ enum DefaultRouteMode {
       ),
       DnsServerConfig(
         name: al.dnsServerProxy,
-        plainDnsServer: PlainDnsServer(addresses: ['1.1.1.1:53']),
+        // 代理域名的 DNS 查询经代理节点访问境外加密 DoT:
+        // 1) 走代理选择器 —— 由代理节点侧视角解析, 得到未被污染的 IP,
+        //    hy2 等需要真实 IP 的节点才能连通;
+        // 2) 用 DoT (DNS over TLS, 853) 而非明文 UDP 53 —— 查询加密, 不会 DNS 泄露;
+        // 3) 多个境外 DoT 地址内部并发取最快, 单个不可用自动用其他。
+        // 若代理节点连不上, 由 proxyDnsFallback 串行 DNS 自动降级到直连 DNS。
+        tlsDnsServer: TlsDnsServer(
+          addresses: ['1.1.1.1:853', '8.8.8.8:853'],
+        ),
         cacheDuration: 3600,
         // ipTags: [publicIpTag],
       ),
       DnsServerConfig(
         name: al.dnsServerDirect,
         plainDnsServer: PlainDnsServer(
-          addresses: ['1.1.1.1:53', ...(countryDnsServers[country] ?? [])],
+          addresses: directDnsAddresses,
           useDefaultDns: true,
         ),
         // ipTags: [publicIpTag],
+      ),
+    ];
+  }
+
+  /// 代理域名的串行 DNS: 先经代理节点查询 (得到未污染的 IP), 节点连不上、
+  /// 查询超时后按 interval 秒自动降级到直连 DNS。每个成员服务器内部仍
+  /// 并行查询多个上游地址。
+  List<SerialDnsServer> getSerialDnsServers({required AppLocalizations al}) {
+    if (this == DefaultRouteMode.direct) {
+      return const <SerialDnsServer>[];
+    }
+    return [
+      SerialDnsServer(
+        name: proxyDnsFallback,
+        dnsServers: [al.dnsServerProxy, al.dnsServerDirect],
+        interval: 3,
       ),
     ];
   }
@@ -159,6 +208,9 @@ enum DefaultRouteMode {
       // ),
       RuleConfig(
         ruleName: al.ruleNameProxyDnsServerGoProxy,
+        // 代理 DNS 的查询走代理选择器, 由节点侧解析得到未被污染的 IP,
+        // hy2 等需要真实 IP 的节点才能连通。节点连不上时由
+        // proxyDnsFallback 串行 DNS 自动降级到直连 DNS。
         conditions: [
           Condition(inboundTags: [al.dnsServerProxy]),
         ],
@@ -185,7 +237,25 @@ enum DefaultRouteMode {
       case DefaultRouteMode.ruBlockedAll:
         return [...commonRules, ...(getRuBlockAllSpecificRules(al: al))];
       case DefaultRouteMode.direct:
-        return [...(getDirectSpecificRules(al: al))];
+        // 直连模式必须保留 "直连 DNS 服务器的查询走直连出站" 这条规则。
+        // 原实现直接返回 getDirectSpecificRules(), 把这条 DNS 出站规则也
+        // 一并丢掉了, dnsServerDirect 自己发出的 DNS 查询只能落到下面
+        // matchAll 的默认直连规则上, 与 TUN 的 default-dns / reject 规则
+        // 叠加时容易出现解析失败或解析结果异常。
+        //
+        // 这里只补直连 DNS 那条规则, 不引入 ruleNameProxyDnsServerGoProxy,
+        // 因为直连模式下用户可能没有配置任何节点, 引用 defaultProxySelectorTag
+        // 会指向不存在的 selector。
+        return [
+          RuleConfig(
+            ruleName: al.ruleNameDirectDnsServerGoDirect,
+            conditions: [
+              Condition(inboundTags: [al.dnsServerDirect]),
+            ],
+            outboundTag: directHandlerTag,
+          ),
+          ...(getDirectSpecificRules(al: al)),
+        ];
     }
   }
 
@@ -800,7 +870,26 @@ enum DefaultRouteMode {
     }
   }
 
+  /// DNS 分流规则。
+  ///
+  /// FakeDNS 已默认关闭, 这里统一剔除所有指向 FakeDNS 服务器的规则。
+  /// 代理域名的查询指向 proxyDnsFallback 串行 DNS: 先经代理节点查询
+  /// (得到未被污染的 IP), 超时后自动降级到直连 DNS; 每个成员服务器内部
+  /// 仍并行查多个上游地址。若保留 FakeDNS 规则, 代理域名会被解析成
+  /// 198.18.0.0/15 的假 IP, 对不支持嗅探的流量会直接拿假 IP 出站而失败。
   List<DnsRuleConfig> dnsRules({required AppLocalizations al}) {
+    return dnsRulesRaw(al: al)
+        .where((r) => r.dnsServerName != dnsServerFake)
+        .map((r) {
+          if (r.dnsServerName == al.dnsServerProxy) {
+            return r.deepCopy()..dnsServerName = proxyDnsFallback;
+          }
+          return r;
+        })
+        .toList();
+  }
+
+  List<DnsRuleConfig> dnsRulesRaw({required AppLocalizations al}) {
     switch (this) {
       case DefaultRouteMode.direct:
         return [
