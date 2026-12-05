@@ -586,6 +586,10 @@ class XController implements MessageFlutterApi {
   /// Stop the VPN, returns until it's disconnected.
   Future<void> stop() async {
     logger.d("stop");
+    // Immediately show the disconnecting spinner. The core stop() call below
+    // can block for a couple of seconds (Hysteria2/QUIC graceful close), and
+    // without this the UI keeps showing "stop" as if nothing happened.
+    _statusStreamCtrl.add(XStatus.disconnecting);
     cancelCommuStream();
     // cancelListenSelectedOutboundHandler();
     _cancelListenGeoRoute();

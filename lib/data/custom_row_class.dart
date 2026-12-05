@@ -189,12 +189,119 @@ class OutboundHandler {
     return OutboundHandler(config: config);
   }
 
+  /// Apply Cloudflare Workers friendly defaults for a node whose server IP
+  /// belongs to a Cloudflare CDN range.  Only fills in fields the user has
+  /// not explicitly configured, so manual choices are never overwritten.
+  ///
+  /// Cloudflare Workers does not support inbound UDP (it only has outbound
+  /// TCP sockets), so UDP-over-TCP is enabled while Hysteria2 / QUIC style
+  /// nodes are skipped.  IPv4 is preferred and TLS session resumption plus
+  /// a Chrome uTLS fingerprint reduce handshake cost / detectability.
+  void _applyCfWorkerDefaults(outboundpb.OutboundHandlerConfig h) {
+    // A node that has not been tested yet has an empty serverIp; skip it.
+    if (serverIp.isEmpty) return;
+    if (ipToCdn(serverIp) != CDN.cloudflare) return;
+
+    // Workers cannot carry real UDP: skip protocols that require it.
+    if (h.hasProtocol()) {
+      final proto = h.protocol.typeUrl.toLowerCase();
+      if (proto.contains('hysteria') || proto.contains('quic')) {
+        return;
+      }
+    }
+
+    if (!h.hasDomainStrategy()) {
+      h.domainStrategy = outboundpb.DomainStrategy.PreferIPv4;
+    }
+    if (!h.hasUot()) {
+      h.uot = true;
+    }
+    // Workers keep-alive is ~400s; do not enable mux, only tune the socket.
+    final transport = h.ensureTransport();
+    final socket = transport.ensureSocket();
+    if (!socket.hasTcpKeepAliveIdle()) {
+      socket.tcpKeepAliveIdle = 30;
+    }
+    if (!socket.hasDialTimeout()) {
+      socket.dialTimeout = 12;
+    }
+
+    // TLS resumption / uTLS only apply when the node actually uses TLS.
+    if (transport.hasTls()) {
+      final tls = transport.tls;
+      if (!tls.hasEnableSessionResumption()) {
+        tls.enableSessionResumption = true;
+      }
+      if (!tls.hasImitate()) {
+        tls.imitate = 'chrome';
+      }
+    }
+  }
+
+  /// Apply Hysteria2 friendly defaults for a node that uses the Hysteria2
+  /// protocol. Only fills in fields that are still at their untouched default,
+  /// so values the user explicitly configured are never overwritten.
+  ///
+  /// Goal: shorten idle connection reclaim (maxIdleTimeout), enable QUIC 0-RTT
+  /// (fastOpen) and reduce handshake cost (TLS session resumption + Chrome
+  /// fingerprint). Hysteria2 has no separate graceful-close switch in the core;
+  /// a shorter idle timeout is the closest lever for faster connection cleanup.
+  void _applyHysteria2Defaults(outboundpb.OutboundHandlerConfig h) {
+    if (!h.hasProtocol()) return;
+    if (getProtocolTypeFromAny(h.protocol) != ProxyProtocolLabel.hysteria2) {
+      return;
+    }
+
+    final hc = Hysteria2ClientConfig();
+    h.protocol.unpackInto(hc);
+    var changed = false;
+
+    // QUIC receive windows: leave untouched (user may rely on large defaults).
+    if (!hc.hasQuic()) {
+      hc.quic = QuicConfig();
+      changed = true;
+    }
+    // Default 30s -> 15s: reclaim idle Hysteria2 connections sooner, which
+    // also reduces the work the core has to do when the proxy is stopped.
+    if (!hc.quic.hasMaxIdleTimeout() || hc.quic.maxIdleTimeout == 30) {
+      hc.quic.maxIdleTimeout = 15;
+      changed = true;
+    }
+    // 0-RTT lowers handshake latency on mobile networks.
+    if (!hc.hasFastOpen()) {
+      hc.fastOpen = true;
+      changed = true;
+    }
+    // TLS session resumption + Chrome uTLS fingerprint cut repeat-handshake
+    // cost and improve resistance to fingerprinting.
+    if (hc.hasTlsConfig()) {
+      if (!hc.tlsConfig.hasEnableSessionResumption()) {
+        hc.tlsConfig.enableSessionResumption = true;
+        changed = true;
+      }
+      if (!hc.tlsConfig.hasImitate()) {
+        hc.tlsConfig.imitate = 'chrome';
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      h.protocol = Any.pack(hc);
+    }
+  }
+
   HandlerConfig toConfig() {
     final copy = config.deepCopy();
     if (copy.hasOutbound()) {
       copy.outbound.tag = '$id';
+      _applyCfWorkerDefaults(copy.outbound);
+      _applyHysteria2Defaults(copy.outbound);
     } else {
       copy.chain.tag = '$id';
+      for (final h in copy.chain.handlers) {
+        _applyCfWorkerDefaults(h);
+        _applyHysteria2Defaults(h);
+      }
     }
     return copy;
   }
@@ -219,6 +326,11 @@ class OutboundHandler {
       name: name,
     );
   }
+
+  /// 节点服务器 IP 是否属于 Cloudflare CDN 段。
+  /// 用于把 CF 节点测速从内核的 Cloudflare 自家 CDN 改到非 CF 目标。
+  bool get isCloudflareNode =>
+      serverIp.isNotEmpty && ipToCdn(serverIp) == CDN.cloudflare;
 
   String get address {
     if (config.hasOutbound()) {

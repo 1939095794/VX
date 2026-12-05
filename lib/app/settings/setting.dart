@@ -16,8 +16,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:ads/ad.dart';
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -30,14 +28,12 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vx/app/home/home.dart';
 import 'package:vx/app/outbound/outbounds_bloc.dart';
-import 'package:vx/app/settings/ads.dart';
 import 'package:vx/app/settings/debug.dart';
 import 'package:vx/app/settings/general/general.dart';
 import 'package:vx/app/settings/service.dart';
 import 'package:vx/app/x_controller.dart';
 import 'package:vx/common/common.dart';
 import 'package:vx/data/database_provider.dart';
-import 'package:vx/iap/pro.dart';
 import 'package:vx/l10n/app_localizations.dart';
 import 'package:vx/app/settings/account.dart';
 import 'package:vx/app/settings/advanced/advanced.dart';
@@ -56,8 +52,6 @@ import 'package:vx/utils/logger.dart';
 import 'package:vx/utils/path.dart';
 import 'package:vx/utils/xapi_client.dart';
 import 'package:vx/widgets/circular_progress_indicator.dart';
-import 'package:vx/widgets/pro_icon.dart';
-import 'package:vx/widgets/pro_promotion.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -73,8 +67,7 @@ enum SettingItem {
     icon: Icon(Icons.code_rounded),
     pathSegment: 'openSourceSoftwareNotice',
   ),
-  debugLog(icon: Icon(Icons.bug_report_rounded), pathSegment: 'debugLog'),
-  ads(icon: ImageIcon(AssetImage('assets/icons/ad.png')), pathSegment: 'ads');
+  debugLog(icon: Icon(Icons.bug_report_rounded), pathSegment: 'debugLog');
 
   final Widget icon;
   final String pathSegment;
@@ -100,20 +93,8 @@ enum SettingItem {
   }
 
   Widget getIcon(BuildContext context) {
-    switch (this) {
-      case SettingItem.account:
-        return BlocBuilder<AuthBloc, AuthState>(
-          builder: (ctx, state) {
-            if (state.proUser) {
-              return proIcon;
-            } else {
-              return icon;
-            }
-          },
-        );
-      default:
-        return icon;
-    }
+    // [ad-free fork] 不再显示 Pro 图标。
+    return icon;
   }
 
   Widget title(BuildContext context) {
@@ -130,8 +111,6 @@ enum SettingItem {
         return Text(AppLocalizations.of(context)!.contactUs);
       case SettingItem.openSourceSoftwareNotice:
         return Text(AppLocalizations.of(context)!.openSourceSoftwareNotice);
-      case SettingItem.ads:
-        return Text(AppLocalizations.of(context)!.promote);
       case SettingItem.debugLog:
         return Text(AppLocalizations.of(context)!.debugLog);
     }
@@ -150,8 +129,6 @@ enum SettingItem {
       case SettingItem.contactUs:
         return null;
       case SettingItem.openSourceSoftwareNotice:
-        return null;
-      case SettingItem.ads:
         return null;
       case SettingItem.debugLog:
         return null;
@@ -298,10 +275,6 @@ class _LargeSettingSreenState extends State<LargeSettingSreen> {
             leading: se.getIcon(context),
             title: se.title(context),
             subtitle: se.subtitle(context),
-            // trailing: context.watch<AuthBloc>().state.pro ||
-            //         se != SettingItem.advanced
-            //     ? const Icon(Icons.keyboard_arrow_right_rounded)
-            //     : proIcon,
             selected: selectedItem == se,
             selectedTileColor: Theme.of(context).colorScheme.surfaceContainer,
             onTap: () async {
@@ -343,8 +316,6 @@ class _LargeSettingSreenState extends State<LargeSettingSreen> {
         );
       case SettingItem.account:
         detail = const AccountPage(showAppBar: false);
-      case SettingItem.ads:
-        detail = const PromotionPage(showAppBar: false);
       case SettingItem.debugLog:
         detail = const DebugLogPage(showAppBar: false);
       default:
@@ -368,72 +339,7 @@ class _LargeSettingSreenState extends State<LargeSettingSreen> {
 List<Widget> _getBottomButtons(BuildContext context, User? user) {
   return [
     const SizedBox(height: 5),
-    if (context.watch<AuthBloc>().state.isActivated)
-      const Align(
-        alignment: Alignment.centerLeft,
-        child: Padding(
-          padding: EdgeInsets.only(bottom: 10.0, left: 5.0),
-          child: ActivatedIcon(),
-        ),
-      ),
-    if ((user == null || (user.lifetimePro == false)) &&
-        !context.watch<AuthBloc>().state.isActivated &&
-        !applePlatform)
-      Padding(
-        padding: const EdgeInsets.only(left: 5, right: 5, bottom: 5),
-        child: OutlinedButton.icon(
-          onPressed: () {
-            if (useStripe) {
-              launchUrl(getProPaymentLink(user?.email ?? '', user?.id ?? ''));
-            } else {
-              showProPromotionDialog(context, showTitle: false);
-            }
-          },
-          icon: Icon(
-            Icons.stars_rounded,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          label: AutoSizeText(
-            AppLocalizations.of(context)!.upgradeToPermanentPro,
-            maxLines: 1,
-            minFontSize: 12,
-          ),
-        ),
-      ),
-    if ((!useStripe && (user == null || (user.lifetimePro == false))) &&
-        !applePlatform)
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 5),
-        child: OutlinedButton.icon(
-          onPressed: () {
-            if (user == null) {
-              showDialog(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: Text(AppLocalizations.of(context)!.loginBeforeRestore),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: Text(AppLocalizations.of(context)!.close),
-                    ),
-                  ],
-                ),
-              );
-            } else {
-              context.read<ProPurchases>().restore();
-            }
-          },
-          icon: Icon(
-            Icons.history_rounded,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          label: AutoSizeText(
-            AppLocalizations.of(context)!.restoreIAP,
-            maxLines: 1,
-            minFontSize: 12,
-          ),
-        ),
-      ),
+    // [ad-free fork] 已移除激活徽章与升级 Pro / 恢复购买等付费推广入口。
     Padding(
       padding: const EdgeInsets.symmetric(horizontal: 5),
       child: OutlinedButton.icon(
@@ -475,20 +381,6 @@ List<Widget> _getBottomButtons(BuildContext context, User? user) {
       ),
     ),
     const SizedBox(height: 5),
-    if (!applePlatform)
-      Padding(
-        padding: const EdgeInsets.only(left: 5, right: 5, bottom: 5),
-        child: OutlinedButton.icon(
-          onPressed: () {
-            launchUrl(Uri.parse(adWantedUrl));
-          },
-          label: Text(AppLocalizations.of(context)!.adWanted),
-          icon: Icon(
-            Icons.campaign_rounded,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-        ),
-      ),
     Padding(
       padding: const EdgeInsets.symmetric(horizontal: 5),
       child: OutlinedButton.icon(
@@ -515,14 +407,6 @@ List<Widget> _getBottomButtons(BuildContext context, User? user) {
     const Version(),
     const Gap(5),
     if (autoUpdateSupported) const CheckUpdateButton(),
-    BlocBuilder<AuthBloc, AuthState>(
-      builder: (context, state) {
-        if (state.proUser) {
-          return const SizedBox.shrink();
-        }
-        return const BannerAdWidget();
-      },
-    ),
     if (!isProduction())
       Column(
         children: [
