@@ -119,7 +119,7 @@ class _RoutePageState extends State<RoutePage> with TickerProviderStateMixin {
       alignment: Alignment.centerRight,
       child: OutlinedButton.icon(
         icon: Icon(
-          _advancedMode ? Icons.tune_rounded : Icons.tune_off_rounded,
+          _advancedMode ? Icons.tune_rounded : Icons.settings_outlined,
           size: 18,
         ),
         label: Text(
