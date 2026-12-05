@@ -51,17 +51,6 @@ class StandardHomePage extends StatelessWidget {
                           ctx.watch<StartCloseCubit>().state.status ==
                               XStatus.connected)
                         _RealmServerCard(),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: BlocBuilder<AuthBloc, AuthState>(
-                          builder: (context, state) {
-                            if (state.proUser) {
-                              return const SizedBox.shrink();
-                            }
-                            return const BannerAdWidget();
-                          },
-                        ),
-                      ),
                       const Gap(60),
                     ],
                   );
@@ -98,19 +87,6 @@ class StandardHomePage extends StatelessWidget {
                                     padding: EdgeInsets.only(bottom: 10),
                                     child: _RealmServerCard(),
                                   ),
-                                BlocBuilder<AuthBloc, AuthState>(
-                                  builder: (context, state) {
-                                    if (state.proUser) {
-                                      return const SizedBox.shrink();
-                                    }
-                                    return ConstrainedBox(
-                                      constraints: BoxConstraints(
-                                        maxHeight: c.maxHeight,
-                                      ),
-                                      child: const BannerAdWidget(),
-                                    );
-                                  },
-                                ),
                               ],
                             ),
                           );
