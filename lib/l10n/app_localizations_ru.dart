@@ -1342,6 +1342,41 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sniff => 'Sniff';
 
   @override
+  String get sniffDesc => 'Определять реальный домен для соединений без информации о домене (например, IP-адресат) для повторной маршрутизации по домену, журналов и защиты от подмены DNS. Соединения, изначально адресованные по домену, не анализируются повторно. Отключение может нарушить маршрутизацию по домену и работу QUIC/UDP.';
+
+  @override
+  String get sniffRestartHint => 'Изменение этого переключателя перезапускает прокси и на короткое время прерывает активные соединения.';
+
+  @override
+  String get sniffStats => 'Статистика сниффа';
+
+  @override
+  String sniffStatsDesc(int total, int hit, double rate, int proto) =>
+      'Последние соединения: всего $total, с определённым доменом $hit (${rate.toStringAsFixed(0)}%), с определённым протоколом $proto.';
+
+  @override
+  String get sniffNoData => 'Записей о соединениях пока нет';
+
+  @override
+  String get fastConnect => 'Быстрое TCP/UDP-соединение';
+
+  @override
+  String get fastConnectDesc => 'Однократная оптимизация таймаутов TCP и UDP. Для узлов на Cloudflare Workers выберите пресет «Низкая задержка». Изменения вступят в силу после перезапуска прокси.';
+
+  @override
+  String get fastConnectPresetLatency => 'Низкая задержка (рекомендуется Cloudflare)';
+
+  @override
+  String get fastConnectPresetBalanced => 'Сбалансированный';
+
+  @override
+  String get fastConnectPresetStable => 'Стабильное соединение';
+
+  @override
+  String get fastConnectApplied => 'Пресет быстрого соединения применён, перезапустите прокси';
+
+  @override
+  String get muxCloudflareHint => 'Для узлов на Cloudflare Workers рекомендуется отключить Mux, чтобы снизить задержку от дополнительных слоёв мультиплексирования.';
   String get interruptSessionsOnHandlerChange => 'Close connections on node switch';
 
   @override
@@ -2457,6 +2492,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get noData => 'Данные пока отсутствуют.';
+
+  @override
+  String get routeRuleEmpty => 'Правил пока нет, нажмите + для добавления';
 
   @override
   String get autoTestNodes => 'Тест узлов';
