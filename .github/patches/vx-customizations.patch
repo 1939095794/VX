@@ -2013,6 +2013,22 @@ index f989320..a879dc5 100644
  import 'package:vx/widgets/take_picture.dart';
  import 'package:zxing2/qrcode.dart';
  import 'package:provider/provider.dart';
+diff --git a/lib/app/outbound/outbound_handler_card.dart b/lib/app/outbound/outbound_handler_card.dart
+index 3316e07..02468bf 100644
+--- a/lib/app/outbound/outbound_handler_card.dart
++++ b/lib/app/outbound/outbound_handler_card.dart
+@@ -155,8 +155,9 @@ class OutboundHandlerCard extends StatelessWidget {
+                         children: [
+                           AutoSizeText(
+                             handler.name,
+-                            maxLines: 2,
+-                            minFontSize: 10,
++                            maxLines: 1,
++                            presetFontSizes: const [14, 12, 10],
++                            overflow: TextOverflow.ellipsis,
+                             style: theme.textTheme.titleSmall?.copyWith(
+                               fontWeight: FontWeight.bold,
+                               color: isMultiSelected
 diff --git a/lib/app/outbound/outbound_page.dart b/lib/app/outbound/outbound_page.dart
 index 4203a55..b29fe7c 100644
 --- a/lib/app/outbound/outbound_page.dart
@@ -2176,6 +2192,30 @@ index 6a6824c..59e399d 100644
                const SliverToBoxAdapter(child: SizedBox(height: 80)),
                // if (showAd)
                //   SliverToBoxAdapter(
+diff --git a/lib/app/routing/app.dart b/lib/app/routing/app.dart
+index b65c9af..2ea9e62 100644
+--- a/lib/app/routing/app.dart
++++ b/lib/app/routing/app.dart
+@@ -305,6 +305,9 @@ class _AppWidgetState extends State<AppWidget> {
+                             stream: _stream,
+                             builder: (context, snapshot) {
+                               if (snapshot.hasData) {
++                                if (snapshot.data!.isEmpty) {
++                                  return const Center(child: EmptyRouteHint());
++                                }
+                                 return ListView.builder(
+                                   itemCount: snapshot.data!.length,
+                                   itemBuilder: (ctx, index) {
+@@ -345,6 +348,9 @@ class _AppWidgetState extends State<AppWidget> {
+                         stream: _stream,
+                         builder: (context, snapshot) {
+                           if (snapshot.hasData) {
++                            if (snapshot.data!.isEmpty && !widget.addButtonInWrap) {
++                              return const Center(child: EmptyRouteHint());
++                            }
+                             return Wrap(
+                               runSpacing: 10,
+                               spacing: 10,
 diff --git a/lib/app/routing/default.dart b/lib/app/routing/default.dart
 index 60e6a94..2adba40 100644
 --- a/lib/app/routing/default.dart
@@ -2331,6 +2371,48 @@ index 60e6a94..2adba40 100644
      switch (this) {
        case DefaultRouteMode.direct:
          return [
+diff --git a/lib/app/routing/domain.dart b/lib/app/routing/domain.dart
+index 822c480..10ac388 100644
+--- a/lib/app/routing/domain.dart
++++ b/lib/app/routing/domain.dart
+@@ -315,7 +315,9 @@ class _AtomicDomainSetWidgetState extends State<AtomicDomainSetWidget> {
+                   //     )
+                   //   ])
+                   // :
+-                  SingleChildScrollView(
++                  _geoDomains.isEmpty
++                  ? const Center(child: EmptyRouteHint())
++                  : SingleChildScrollView(
+                     child: Wrap(
+                       crossAxisAlignment: WrapCrossAlignment.center,
+                       runSpacing: 10,
+diff --git a/lib/app/routing/ip.dart b/lib/app/routing/ip.dart
+index 074452b..ffcf822 100644
+--- a/lib/app/routing/ip.dart
++++ b/lib/app/routing/ip.dart
+@@ -88,6 +88,9 @@ class _IPWidgetState extends State<IPWidget> {
+       runSpacing: 10,
+       spacing: 10,
+       children: [
++        if (_cidrs.isEmpty && !widget.addButtonInWrap)
++          const EmptyRouteHint(),
++        // (作为 Wrap 子节点，保持左对齐避免整行居中导致提示与 + 按钮分离)
+         ..._cidrs.map((cidr) {
+           return WrapChild(
+             shape: chipBorderRadius,
+@@ -141,7 +144,11 @@ class _IPWidgetState extends State<IPWidget> {
+         const Gap(10),
+         widget.addButtonInWrap
+             ? wrap
+-            : Expanded(child: SingleChildScrollView(child: wrap)),
++            : Expanded(
++                child: _cidrs.isEmpty
++                    ? const Center(child: EmptyRouteHint())
++                    : SingleChildScrollView(child: wrap),
++              ),
+         // Expanded(
+         //   child: ListView.builder(
+         //     itemCount: _cidrs.length,
 diff --git a/lib/app/routing/mode_widget.dart b/lib/app/routing/mode_widget.dart
 index 77efc2d..e519469 100644
 --- a/lib/app/routing/mode_widget.dart
@@ -2345,10 +2427,10 @@ index 77efc2d..e519469 100644
  class ModeWidget extends StatefulWidget {
    const ModeWidget({super.key, this.switchModeButton});
 diff --git a/lib/app/routing/routing_page.dart b/lib/app/routing/routing_page.dart
-index 6ffc9e4..6f2067c 100644
+index 6ffc9e4..edfbcad 100644
 --- a/lib/app/routing/routing_page.dart
 +++ b/lib/app/routing/routing_page.dart
-@@ -114,14 +114,6 @@ class _RoutePageState extends State<RoutePage> with TickerProviderStateMixin {
+@@ -114,23 +114,23 @@ class _RoutePageState extends State<RoutePage> with TickerProviderStateMixin {
  
    @override
    Widget build(BuildContext context) {
@@ -2363,6 +2445,47 @@ index 6ffc9e4..6f2067c 100644
      final size = MediaQuery.of(context).size;
      final switchModeButton = Align(
        alignment: Alignment.centerRight,
+-      child: TextButton.icon(
++      child: OutlinedButton.icon(
++        icon: Icon(
++          _advancedMode ? Icons.tune_rounded : Icons.tune_off_rounded,
++          size: 18,
++        ),
+         label: Text(
+           _advancedMode
+               ? AppLocalizations.of(context)!.simple
+               : AppLocalizations.of(context)!.advanced,
+         ),
++        style: OutlinedButton.styleFrom(
++          shape: const StadiumBorder(),
++          visualDensity: VisualDensity.compact,
++        ),
+         onPressed: () => _onTap(),
+       ),
+     );
+@@ -530,3 +530,22 @@ class WrapChild extends StatelessWidget {
+     return chip;
+   }
+ }
++
++/// 路由规则为空时的统一提示，避免空白区域让人误以为加载失败。
++/// 自身不带 Center，既能作为 Wrap 的子节点，也可由调用方包一层 Center。
++class EmptyRouteHint extends StatelessWidget {
++  const EmptyRouteHint({super.key});
++
++  @override
++  Widget build(BuildContext context) {
++    return Padding(
++      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
++      child: Text(
++        AppLocalizations.of(context)!.routeRuleEmpty,
++        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
++          color: Theme.of(context).colorScheme.outline,
++        ),
++      ),
++    );
++  }
++}
 diff --git a/lib/app/server/server_page.dart b/lib/app/server/server_page.dart
 index 79c634c..d061aa0 100644
 --- a/lib/app/server/server_page.dart
@@ -4349,7 +4472,7 @@ index a91f5bd..0000000
 -  }
 -}
 diff --git a/lib/l10n/app_en.arb b/lib/l10n/app_en.arb
-index ef677ce..62e495d 100644
+index ef677ce..bd22f22 100644
 --- a/lib/l10n/app_en.arb
 +++ b/lib/l10n/app_en.arb
 @@ -552,6 +552,57 @@
@@ -4410,8 +4533,16 @@ index ef677ce..62e495d 100644
    "proxyShareDesc": "Enable HTTP and SOCKS inbound after VPN starts, so that other devices in the local network can access the internet through this machine. The inbound name is \"proxyShare\", which you can use in rules.",
    "loginSuccess": "Login Success",
    "emailLogin": "Login by Email",
+@@ -1028,6 +1079,7 @@
+   },
+   "download": "Download",
+   "noData": "No data yet",
++  "routeRuleEmpty": "No rules yet, tap + to add",
+   "autoTestNodes": "Nodes Test",
+   "autoTestNodesDesc": "Periodically test nodes and automatically test new nodes",
+   "autoUpdateGeoFiles": "Auto Update Geo Files",
 diff --git a/lib/l10n/app_localizations.dart b/lib/l10n/app_localizations.dart
-index 7339688..493854d 100644
+index 7339688..bea6a3f 100644
 --- a/lib/l10n/app_localizations.dart
 +++ b/lib/l10n/app_localizations.dart
 @@ -2503,6 +2503,45 @@ abstract class AppLocalizations {
@@ -4460,8 +4591,18 @@ index 7339688..493854d 100644
    /// No description provided for @proxyShareDesc.
    ///
    /// In en, this message translates to:
+@@ -4609,6 +4648,9 @@ abstract class AppLocalizations {
+   /// **'No data yet'**
+   String get noData;
+ 
++  /// No description provided for @routeRuleEmpty.
++  String get routeRuleEmpty;
++
+   /// No description provided for @autoTestNodes.
+   ///
+   /// In en, this message translates to:
 diff --git a/lib/l10n/app_localizations_en.dart b/lib/l10n/app_localizations_en.dart
-index b3eccf7..1459506 100644
+index b3eccf7..7d4c7c5 100644
 --- a/lib/l10n/app_localizations_en.dart
 +++ b/lib/l10n/app_localizations_en.dart
 @@ -1341,6 +1341,43 @@ class AppLocalizationsEn extends AppLocalizations {
@@ -4508,8 +4649,18 @@ index b3eccf7..1459506 100644
    @override
    String get proxyShareDesc => 'Enable HTTP and SOCKS inbound after VPN starts, so that other devices in the local network can access the internet through this machine. The inbound name is \"proxyShare\", which you can use in rules.';
  
+@@ -2450,6 +2487,9 @@ class AppLocalizationsEn extends AppLocalizations {
+   @override
+   String get noData => 'No data yet';
+ 
++  @override
++  String get routeRuleEmpty => 'No rules yet, tap + to add';
++
+   @override
+   String get autoTestNodes => 'Nodes Test';
+ 
 diff --git a/lib/l10n/app_localizations_ru.dart b/lib/l10n/app_localizations_ru.dart
-index 589e02b..a141813 100644
+index 589e02b..df69c74 100644
 --- a/lib/l10n/app_localizations_ru.dart
 +++ b/lib/l10n/app_localizations_ru.dart
 @@ -1341,6 +1341,43 @@ class AppLocalizationsRu extends AppLocalizations {
@@ -4556,8 +4707,18 @@ index 589e02b..a141813 100644
    @override
    String get proxyShareDesc => 'Enable HTTP and SOCKS inbound after VPN starts, so that other devices in the local network can access the internet through this machine. The inbound name is \"proxyShare\", which you can use in rules.';
  
+@@ -2452,6 +2489,9 @@ class AppLocalizationsRu extends AppLocalizations {
+   @override
+   String get noData => 'Данные пока отсутствуют.';
+ 
++  @override
++  String get routeRuleEmpty => 'Правил пока нет, нажмите + для добавления';
++
+   @override
+   String get autoTestNodes => 'Тест узлов';
+ 
 diff --git a/lib/l10n/app_localizations_zh.dart b/lib/l10n/app_localizations_zh.dart
-index d06204f..9689e15 100644
+index d06204f..5176bf2 100644
 --- a/lib/l10n/app_localizations_zh.dart
 +++ b/lib/l10n/app_localizations_zh.dart
 @@ -1291,6 +1291,43 @@ class AppLocalizationsZh extends AppLocalizations {
@@ -4604,8 +4765,18 @@ index d06204f..9689e15 100644
    @override
    String get proxyShareDesc => '启动VPN后开启HTTP和SOCKS入站，以使局域网内其他设备通过本机上网。（入站名称为“proxyShare”）';
  
+@@ -2400,6 +2437,9 @@ class AppLocalizationsZh extends AppLocalizations {
+   @override
+   String get noData => '暂无数据';
+ 
++  @override
++  String get routeRuleEmpty => '暂无规则，点击右上角 + 添加';
++
+   @override
+   String get autoTestNodes => '节点测试';
+ 
 diff --git a/lib/l10n/app_ru.arb b/lib/l10n/app_ru.arb
-index 216884d..4c8e0a7 100644
+index 216884d..ce5f196 100644
 --- a/lib/l10n/app_ru.arb
 +++ b/lib/l10n/app_ru.arb
 @@ -546,6 +546,57 @@
@@ -4666,8 +4837,16 @@ index 216884d..4c8e0a7 100644
    "proxyShareDesc": "Enable HTTP and SOCKS inbound after VPN starts, so that other devices in the local network can access the internet through this machine. The inbound name is \"proxyShare\", which you can use in rules.",
    "loginSuccess": "Вход выполнен успешно.",
    "emailLogin": "Вход по электронной почте",
+@@ -1018,6 +1069,7 @@
+   },
+   "download": "Скачать",
+   "noData": "Данные пока отсутствуют.",
++  "routeRuleEmpty": "Правил пока нет, нажмите + для добавления",
+   "autoTestNodes": "Тест узлов",
+   "autoTestNodesDesc": "Периодически тестируйте узлы.",
+   "autoUpdateGeoFiles": "Автоматическое обновление геофайлов",
 diff --git a/lib/l10n/app_zh.arb b/lib/l10n/app_zh.arb
-index 479f1e6..6bc5034 100644
+index 479f1e6..60caa79 100644
 --- a/lib/l10n/app_zh.arb
 +++ b/lib/l10n/app_zh.arb
 @@ -548,6 +548,57 @@
@@ -4728,6 +4907,14 @@ index 479f1e6..6bc5034 100644
    "proxyShareDesc": "启动VPN后开启HTTP和SOCKS入站，以使局域网内其他设备通过本机上网。（入站名称为“proxyShare”）",
    "loginSuccess": "登录成功",
    "emailLogin": "邮箱登录",
+@@ -1025,6 +1076,7 @@
+   },
+   "download": "下载",
+   "noData": "暂无数据",
++  "routeRuleEmpty": "暂无规则，点击右上角 + 添加",
+   "autoTestNodes": "节点测试",
+   "autoTestNodesDesc": "定期测试节点并且自动测试新增节点",
+   "autoUpdateGeoFiles": "自动更新地理位置文件",
 diff --git a/lib/main.dart b/lib/main.dart
 index e37c2ce..eeee23c 100644
 --- a/lib/main.dart

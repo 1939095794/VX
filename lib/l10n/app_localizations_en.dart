@@ -2488,6 +2488,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noData => 'No data yet';
 
   @override
+  String get routeRuleEmpty => 'No rules yet, tap + to add';
+
+  @override
   String get autoTestNodes => 'Nodes Test';
 
   @override

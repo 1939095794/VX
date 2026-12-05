@@ -2438,6 +2438,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noData => '暂无数据';
 
   @override
+  String get routeRuleEmpty => '暂无规则，点击右上角 + 添加';
+
+  @override
   String get autoTestNodes => '节点测试';
 
   @override

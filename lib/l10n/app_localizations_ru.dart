@@ -2490,6 +2490,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get noData => 'Данные пока отсутствуют.';
 
   @override
+  String get routeRuleEmpty => 'Правил пока нет, нажмите + для добавления';
+
+  @override
   String get autoTestNodes => 'Тест узлов';
 
   @override

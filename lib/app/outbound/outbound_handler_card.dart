@@ -155,8 +155,9 @@ class OutboundHandlerCard extends StatelessWidget {
                         children: [
                           AutoSizeText(
                             handler.name,
-                            maxLines: 2,
-                            minFontSize: 10,
+                            maxLines: 1,
+                            presetFontSizes: const [14, 12, 10],
+                            overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: isMultiSelected

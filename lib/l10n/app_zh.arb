@@ -1076,6 +1076,7 @@
   },
   "download": "下载",
   "noData": "暂无数据",
+  "routeRuleEmpty": "暂无规则，点击右上角 + 添加",
   "autoTestNodes": "节点测试",
   "autoTestNodesDesc": "定期测试节点并且自动测试新增节点",
   "autoUpdateGeoFiles": "自动更新地理位置文件",
