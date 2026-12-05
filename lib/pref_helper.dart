@@ -362,8 +362,14 @@ extension PrefHelperExtension on SharedPreferences {
   }
 
   // fake dns
+  //
+  // 默认关闭 FakeDNS: FakeDNS 会给域名分配假 IP (198.18.0.0/15), 必须依赖
+  // 流量嗅探还原域名, 对不支持嗅探的流量(QUIC/UDP/非常见 TLS 端口)会出现
+  // 假 IP 直接出站、连接失败或误路由。改用真实 DNS 查询后, 代理域名的查询
+  // 由 dnsServerProxy 经代理出站(DoT 到 1.1.1.1:853), 本地 ISP 看不到, 不会
+  // 泄露; 直连域名的查询仍走国内 DNS。用户可在"控制 -> Fake DNS"里手动开启。
   bool get fakeDns {
-    return getBool('fakeDns') ?? true;
+    return getBool('fakeDns') ?? false;
   }
 
   void setFakeDns(bool enable) {

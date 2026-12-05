@@ -315,7 +315,9 @@ class _AtomicDomainSetWidgetState extends State<AtomicDomainSetWidget> {
                   //     )
                   //   ])
                   // :
-                  SingleChildScrollView(
+                  _geoDomains.isEmpty
+                  ? const Center(child: EmptyRouteHint())
+                  : SingleChildScrollView(
                     child: Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
                       runSpacing: 10,

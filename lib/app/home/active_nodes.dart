@@ -542,22 +542,37 @@ Future<(int, int, double)> _testHandler(
     }
   }
 
-  // Speed test
+  // Speed test —— CF 节点用非 Cloudflare 目标自建测速
   try {
-    final resStream = await xApiClient.speedTest(
-      api_pb.SpeedTestRequest(
-        handlers: [handler.toConfig()],
-        size: pref.outboundSpeedTestBytes,
-      ),
-    );
-    await for (final res in resStream) {
-      ok = res.down > 0 ? 1 : -1;
-      speed = bytesToMbps(res.down.toInt());
+    if (handler.isCloudflareNode) {
+      final speeds = await xApiClient.cfSpeedTest(
+        [handler.toConfig()],
+        [handler.id],
+      );
+      final down = speeds[handler.id] ?? 0;
+      ok = down > 0 ? 1 : -1;
+      speed = bytesToMbps(down);
       if (ok < 0) {
         ping = 0;
       }
       speedTestTime = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-      xController.updateHandlerSpeed(res.tag, res.down.toInt());
+      xController.updateHandlerSpeed('${handler.id}', down);
+    } else {
+      final resStream = await xApiClient.speedTest(
+        api_pb.SpeedTestRequest(
+          handlers: [handler.toConfig()],
+          size: pref.outboundSpeedTestBytes,
+        ),
+      );
+      await for (final res in resStream) {
+        ok = res.down > 0 ? 1 : -1;
+        speed = bytesToMbps(res.down.toInt());
+        if (ok < 0) {
+          ping = 0;
+        }
+        speedTestTime = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+        xController.updateHandlerSpeed(res.tag, res.down.toInt());
+      }
     }
   } catch (e) {
     logger.e('speedTest error', error: e);

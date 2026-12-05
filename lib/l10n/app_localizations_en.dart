@@ -1342,6 +1342,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sniff => 'Sniff';
 
   @override
+  String get sniffDesc => 'Sniff the real domain for connections without domain info (e.g. IP targets), for domain-based re-routing, logs and DNS-pollution fallback. Connections already addressed by domain are not sniffed again. Turning this off may break domain-based routing for proxied traffic and QUIC/UDP connections.';
+
+  @override
+  String get sniffRestartHint => 'Changing this switch restarts the proxy and briefly interrupts active connections.';
+
+  @override
+  String get sniffStats => 'Sniff stats';
+
+  @override
+  String sniffStatsDesc(int total, int hit, double rate, int proto) =>
+      'Recent connections: $total total, $hit with sniffed domains (${rate.toStringAsFixed(0)}%), $proto with a detected protocol.';
+
+  @override
+  String get sniffNoData => 'No connection records yet';
+
+  @override
+  String get fastConnect => 'Fast TCP/UDP Connection';
+
+  @override
+  String get fastConnectDesc => 'One-tap optimization of TCP and UDP connection timeouts. Choose the Low latency preset for nodes built on Cloudflare Workers. Restart the proxy for changes to take effect.';
+
+  @override
+  String get fastConnectPresetLatency => 'Low latency (Cloudflare recommended)';
+
+  @override
+  String get fastConnectPresetBalanced => 'Balanced';
+
+  @override
+  String get fastConnectPresetStable => 'Stable long connection';
+
+  @override
+  String get fastConnectApplied => 'Fast connection preset applied, restart the proxy to take effect';
+
+  @override
+  String get muxCloudflareHint => 'Keep Mux disabled for nodes built on Cloudflare Workers to reduce the latency of extra multiplexing layers.';
   String get interruptSessionsOnHandlerChange => 'Close connections on node switch';
 
   @override
@@ -2455,6 +2490,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noData => 'No data yet';
+
+  @override
+  String get routeRuleEmpty => 'No rules yet, tap + to add';
 
   @override
   String get autoTestNodes => 'Nodes Test';

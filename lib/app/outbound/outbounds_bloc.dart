@@ -863,9 +863,30 @@ class OutboundBloc extends Bloc<OutboundEvent, OutboundState> {
       speed: 0,
     );
 
+    // CF 节点不能用 Cloudflare 自家 CDN 测速，分流到非 CF 目标自建测速。
+    final cfHandlers =
+        handlersToBeTested.where((h) => h.isCloudflareNode).toList();
+    final normalHandlers =
+        handlersToBeTested.where((h) => !h.isCloudflareNode).toList();
+    final cfSpeeds = <int, int>{};
+    if (cfHandlers.isNotEmpty) {
+      try {
+        cfSpeeds.addAll(await _xApiClient.cfSpeedTest(
+          cfHandlers.map((h) => h.toConfig()),
+          cfHandlers.map((h) => h.id),
+        ));
+      } catch (e) {
+        logger.e('cfSpeedTest error', error: e);
+        // 整体失败时也要给每个 CF 节点写入 0 结果，避免 speedTesting 卡住
+        for (final h in cfHandlers) {
+          cfSpeeds[h.id] = 0;
+        }
+      }
+    }
+
     final resStream = await _xApiClient.speedTest(
       SpeedTestRequest(
-        handlers: handlersToBeTested.map((h) => h.toConfig()).toList(),
+        handlers: normalHandlers.map((h) => h.toConfig()).toList(),
         size: _pref.outboundSpeedTestBytes,
       ),
     );
@@ -885,6 +906,8 @@ class OutboundBloc extends Bloc<OutboundEvent, OutboundState> {
     await resStream
         .asyncMap((res) async {
           final id = int.parse(res.tag);
+          // CF 节点的结果由自建测速产生，跳过内核 Cloudflare 测速结果
+          if (cfSpeeds.containsKey(id)) return;
           _handlersSpeedTesting.remove(id);
           final handlers = List<OutboundHandler>.from(state.handlers);
           final index = handlers.indexWhere((h) => h.id == id);
@@ -911,6 +934,33 @@ class OutboundBloc extends Bloc<OutboundEvent, OutboundState> {
         })
         .forEach((_) {})
         .catchError(onError);
+
+    // 写入 CF 节点自建测速结果
+    for (final entry in cfSpeeds.entries) {
+      final id = entry.key;
+      _handlersSpeedTesting.remove(id);
+      final down = entry.value;
+      final ok = down > 0 ? 1 : -1;
+      final handlers = List<OutboundHandler>.from(state.handlers);
+      final index = handlers.indexWhere((h) => h.id == id);
+      if (index >= 0) {
+        handlers[index] = handlers[index].copyWith(
+          speedTesting: false,
+          speed: bytesToMbps(down),
+          ping: ok > 0 ? null : 0,
+          ok: ok,
+        );
+        emit(state.copyWith(handlers: _sortHandlers(handlers, state.sortCol)));
+      }
+      await _outboundRepo.updateHandler(
+        id,
+        ping: ok > 0 ? null : 0,
+        speed: bytesToMbps(down),
+        speedTestTime: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        ok: ok,
+      );
+      await _xController.updateHandlerSpeed('${id}', down);
+    }
   }
 
   Future<void> _statusTest(
