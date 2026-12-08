@@ -1,4 +1,7 @@
 name: Build Android
+concurrency:
+  group: release-android_apk
+  cancel-in-progress: false
 
 on:
   # push:
@@ -10,11 +13,24 @@ on:
 
 jobs:
   build-android:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     environment: android
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Bump version
+        id: bump
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: bash .github/scripts/bump-version.sh
 
       - name: Checkout dependencies
         env:
@@ -79,8 +95,15 @@ jobs:
           UPLOAD_KEY: ${{ secrets.UPLOAD_KEY }}
           KEY_PROPERTY: ${{ secrets.KEY_PROPERTY }}
         run: |
-          echo "$UPLOAD_KEY" | base64 --decode > android/upload-keystore.jks
-          echo "$KEY_PROPERTY" | base64 --decode > android/key.properties
+          # 未配置签名密钥时构建未签名 APK（build.gradle.kts 会跳过 release 签名）
+          if [ -n "$UPLOAD_KEY" ] && [ -n "$KEY_PROPERTY" ]; then
+            echo "$UPLOAD_KEY" | base64 --decode > android/upload-keystore.jks
+            echo "$KEY_PROPERTY" | base64 --decode > android/key.properties
+            echo "签名密钥已写入，将构建签名 APK"
+          else
+            echo "UPLOAD_KEY / KEY_PROPERTY 未配置，将构建未签名 APK"
+            rm -f android/key.properties android/upload-keystore.jks
+          fi
 
       - name: Set version
         id: get_version
@@ -125,9 +148,30 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
         run: |
-          gh release upload v${{ steps.get_version.outputs.version }} \
+          TAG='v${{ steps.get_version.outputs.version }}'
+          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
+          gh release upload "$TAG" \
             releases/vx-arm64-v8a.apk \
             releases/vx-arm64-v8a.apk.zip \
             releases/vx-universal.apk.zip \
-            --repo ${{ github.repository_owner }}/vx \
+            --repo ${{ github.repository }} \
             --clobber
+      - name: Clean up empty release on failure
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: |
+          TAG="v${{ steps.bump.outputs.version }}"
+          if [ -z "${{ steps.bump.outputs.version }}" ]; then
+            echo "no version claimed, nothing to clean"
+            exit 0
+          fi
+          COUNT=$(gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets | length' 2>/dev/null || echo missing)
+          if [ "$COUNT" = "0" ]; then
+            echo "deleting empty release $TAG"
+            gh release delete "$TAG" --repo "${{ github.repository }}" --yes --cleanup-tag || true
+          else
+            echo "release $TAG has $COUNT asset(s), keeping it"
+          fi

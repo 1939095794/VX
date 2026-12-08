@@ -1342,6 +1342,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sniff => 'Sniff';
 
   @override
+  @override
   String get interruptSessionsOnHandlerChange => 'Close connections on node switch';
 
   @override
@@ -2455,6 +2456,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noData => 'No data yet';
+
+  @override
+  String get routeRuleEmpty => 'No rules yet, tap + to add';
 
   @override
   String get autoTestNodes => 'Nodes Test';

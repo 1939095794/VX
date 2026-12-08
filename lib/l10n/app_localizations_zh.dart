@@ -1292,6 +1292,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sniff => '嗅探';
 
   @override
+  @override
   String get interruptSessionsOnHandlerChange => '切换节点时关闭旧连接';
 
   @override
@@ -2405,6 +2406,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noData => '暂无数据';
+
+  @override
+  String get routeRuleEmpty => '暂无规则，点击右上角 + 添加';
 
   @override
   String get autoTestNodes => '节点测试';
