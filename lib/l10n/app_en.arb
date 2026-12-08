@@ -1030,6 +1030,7 @@
   },
   "download": "Download",
   "noData": "No data yet",
+  "routeRuleEmpty": "No rules yet, tap + to add",
   "autoTestNodes": "Nodes Test",
   "autoTestNodesDesc": "Periodically test nodes and automatically test new nodes",
   "autoUpdateGeoFiles": "Auto Update Geo Files",

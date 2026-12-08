@@ -17,7 +17,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
-import 'package:ads/ad.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/cupertino.dart';
@@ -70,7 +69,6 @@ import 'package:vx/widgets/circular_progress_indicator.dart';
 import 'package:vx/widgets/home_card.dart';
 import 'package:tm/protos/app/api/api.pb.dart' as api_pb;
 import 'package:tm/tm.dart';
-import 'package:vx/widgets/pro_icon.dart';
 
 part 'realtime_speed.dart';
 part 'route.dart';

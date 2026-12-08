@@ -33,14 +33,10 @@ class User extends Equatable {
   @override
   List<Object?> get props => [id, email, proExpiredAt, pro, level];
 
-  bool get isProUser {
-    return pro || lifetimePro;
-  }
+  // [ad-free fork] 所有用户视为已解锁，彻底移除 Pro 付费门控与广告。
+  bool get isProUser => true;
 
-  bool get lifetimePro =>
-      pro && proExpiredAt == null ||
-      level == UserLevel.max ||
-      level == UserLevel.pro;
+  bool get lifetimePro => true;
 }
 
 enum UserLevel { free, pro, max }

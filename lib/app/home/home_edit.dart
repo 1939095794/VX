@@ -70,9 +70,7 @@ class _HomeConfigEditorContent extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               ChoiceChip(
-                label: AppendProIcon(
-                  child: Text(l10n.homeEditCustomizableLayout),
-                ),
+                label: Text(l10n.homeEditCustomizableLayout),
                 selected: _useCustomizable,
                 onSelected: (selected) {
                   if (!selected) return;

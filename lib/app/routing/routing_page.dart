@@ -114,22 +114,22 @@ class _RoutePageState extends State<RoutePage> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    // if (!context.watch<AuthBloc>().state.pro) {
-    //   return Center(
-    //       child: Padding(
-    //     padding: const EdgeInsets.all(16.0),
-    //     child: useStripe ? const ProPromotion() : const IAPPurchase(),
-    //   ));
-    // }
-
     final size = MediaQuery.of(context).size;
     final switchModeButton = Align(
       alignment: Alignment.centerRight,
-      child: TextButton.icon(
+      child: OutlinedButton.icon(
+        icon: Icon(
+          _advancedMode ? Icons.tune_rounded : Icons.settings_outlined,
+          size: 18,
+        ),
         label: Text(
           _advancedMode
               ? AppLocalizations.of(context)!.simple
               : AppLocalizations.of(context)!.advanced,
+        ),
+        style: OutlinedButton.styleFrom(
+          shape: const StadiumBorder(),
+          visualDensity: VisualDensity.compact,
         ),
         onPressed: () => _onTap(),
       ),
@@ -528,5 +528,24 @@ class WrapChild extends StatelessWidget {
       },
     );
     return chip;
+  }
+}
+
+/// 路由规则为空时的统一提示，避免空白区域让人误以为加载失败。
+/// 自身不带 Center，既能作为 Wrap 的子节点，也可由调用方包一层 Center。
+class EmptyRouteHint extends StatelessWidget {
+  const EmptyRouteHint({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+      child: Text(
+        AppLocalizations.of(context)!.routeRuleEmpty,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+          color: Theme.of(context).colorScheme.outline,
+        ),
+      ),
+    );
   }
 }
