@@ -1,0 +1,10 @@
+# Shell scripts must keep LF line endings so they run on Linux/macOS runners.
+*.sh text eol=lf
+
+# YAML workflows are consumed by Actions runners (Linux) - keep LF.
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# The customization patch is replayed with `git apply` on Linux runners.
+# CRLF would make every hunk fail to match, so force LF in the object.
+*.patch text eol=lf

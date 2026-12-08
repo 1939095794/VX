@@ -1,4 +1,7 @@
 name: Release iOS Testflight
+concurrency:
+  group: release-ios_testflight
+  cancel-in-progress: false
 
 on:
   # push:
@@ -15,6 +18,13 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
+
+      - name: Bump version
+        id: bump
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: bash .github/scripts/bump-version.sh
 
       - name: Checkout dependencies
         env:
@@ -135,3 +145,21 @@ jobs:
           IS_CI: true
         run: |
           cd ios && fastlane release
+      - name: Clean up empty release on failure
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: |
+          TAG="v${{ steps.bump.outputs.version }}"
+          if [ -z "${{ steps.bump.outputs.version }}" ]; then
+            echo "no version claimed, nothing to clean"
+            exit 0
+          fi
+          COUNT=$(gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets | length' 2>/dev/null || echo missing)
+          if [ "$COUNT" = "0" ]; then
+            echo "deleting empty release $TAG"
+            gh release delete "$TAG" --repo "${{ github.repository }}" --yes --cleanup-tag || true
+          else
+            echo "release $TAG has $COUNT asset(s), keeping it"
+          fi

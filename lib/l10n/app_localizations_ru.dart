@@ -1342,6 +1342,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sniff => 'Sniff';
 
   @override
+  @override
   String get interruptSessionsOnHandlerChange => 'Close connections on node switch';
 
   @override
@@ -2457,6 +2458,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get noData => 'Данные пока отсутствуют.';
+
+  @override
+  String get routeRuleEmpty => 'Правил пока нет, нажмите + для добавления';
 
   @override
   String get autoTestNodes => 'Тест узлов';
