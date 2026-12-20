@@ -1,4 +1,7 @@
 name: Build Windows
+concurrency:
+  group: release-windows_both
+  cancel-in-progress: false
 
 on:
   # push:
@@ -12,12 +15,21 @@ jobs:
   build-windows:
     runs-on: windows-latest
     environment: win
+    env:
+      TENANT_ID: ${{ secrets.TENANT_ID }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
         with:
           # Sentry release commit association needs full git history.
           fetch-depth: 0
+
+      - name: Bump version
+        id: bump
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: bash .github/scripts/bump-version.sh
 
       - name: Cache dependencies repositories
         id: cache-deps
@@ -43,6 +55,7 @@ jobs:
         run: |
           touch ../tm-plugin/tm_linux/assets/x.so
           touch ../tm-plugin/tm_linux/assets/x
+          touch ../tm-plugin/tm_windows/assets/vx_service.zip
           mkdir -p assets/google_fonts
           mkdir -p assets/geo
           mkdir -p assets/ads
@@ -146,6 +159,7 @@ jobs:
         run: flutter build windows --dart-define=LOG_KEY=$env:LOG_KEY --release --split-debug-info=symbols
 
       - name: Upload debug symbols (Windows installer)
+        continue-on-error: true
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: flutter pub run sentry_dart_plugin
@@ -164,9 +178,12 @@ jobs:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
         shell: bash
         run: |
-          gh release upload ${{ steps.get_version.outputs.version }} \
+          TAG='${{ steps.get_version.outputs.version }}'
+          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create "$TAG" --repo "${{ github.repository }}" --generate-notes --title "$TAG" || true
+          gh release upload "$TAG" \
             inno/Output/VXInstaller.exe \
-            --repo ${{ github.repository_owner }}/vx \
+            --repo ${{ github.repository }} \
             --clobber
 
       - uses: microsoft/setup-msstore-cli@v1
@@ -178,6 +195,7 @@ jobs:
           Copy-Item x_win_x86_64/vx_service.zip ../tm-plugin/tm_windows/assets/vx_service.zip -Force
 
       - name: Configure the Microsoft Store CLI
+        if: env.TENANT_ID != ''
         env:
           TENANT_ID: ${{ secrets.TENANT_ID }}
           CLIENT_ID: ${{ secrets.CLIENT_ID }}
@@ -193,11 +211,13 @@ jobs:
           dart run msix:create --store --windows-build-args "  --split-debug-info=symbols --dart-define=STORE=true --dart-define=LOG_KEY=$env:LOG_KEY" -n store
 
       - name: Upload debug symbols (Windows Store)
+        continue-on-error: true
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: flutter pub run sentry_dart_plugin
 
       - name: Publish MSIX to the Microsoft Store
+        if: env.TENANT_ID != ''
         run: msstore publish -v
 
   # build-windows-arm64:
@@ -353,7 +373,7 @@ jobs:
   #       run: |
   #         gh release upload ${{ steps.get_version.outputs.version }} \
   #           inno/Output/VXInstaller-arm64.exe \
-  #           --repo ${{ github.repository_owner }}/vx \
+  #           --repo ${{ github.repository }} \
   #           --clobber
 
   #     - uses: microsoft/setup-msstore-cli@v1
@@ -437,4 +457,22 @@ jobs:
   #               -H "Authorization: Bearer $CLOUDFLARE_TOKEN" \
   #               -H "Content-Type: application/json" \
   #               --data '{"purge_everything": true}'
+      - name: Clean up empty release on failure
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: |
+          TAG="v${{ steps.bump.outputs.version }}"
+          if [ -z "${{ steps.bump.outputs.version }}" ]; then
+            echo "no version claimed, nothing to clean"
+            exit 0
+          fi
+          COUNT=$(gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets | length' 2>/dev/null || echo missing)
+          if [ "$COUNT" = "0" ]; then
+            echo "deleting empty release $TAG"
+            gh release delete "$TAG" --repo "${{ github.repository }}" --yes --cleanup-tag || true
+          else
+            echo "release $TAG has $COUNT asset(s), keeping it"
+          fi
        

@@ -1,4 +1,7 @@
 name: Build Windows Store
+concurrency:
+  group: release-windows_store
+  cancel-in-progress: false
 
 on:
   # push:
@@ -12,12 +15,21 @@ jobs:
   build-windows:
     runs-on: windows-latest
     environment: win
+    env:
+      TENANT_ID: ${{ secrets.TENANT_ID }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
         with:
           # Sentry release commit association needs full git history.
           fetch-depth: 0
+
+      - name: Bump version
+        id: bump
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: bash .github/scripts/bump-version.sh
 
       - name: Cache dependencies repositories
         id: cache-deps
@@ -137,6 +149,7 @@ jobs:
       - uses: microsoft/setup-msstore-cli@v1
 
       - name: Configure the Microsoft Store CLI
+        if: env.TENANT_ID != ''
         env:
           TENANT_ID: ${{ secrets.TENANT_ID }}
           CLIENT_ID: ${{ secrets.CLIENT_ID }}
@@ -153,11 +166,13 @@ jobs:
           dart run msix:create --store --windows-build-args "--split-debug-info=symbols --dart-define=STORE=true --dart-define=LOG_KEY=$env:LOG_KEY" -n store
 
       - name: Upload debug symbols (Windows Store)
+        continue-on-error: true
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: flutter pub run sentry_dart_plugin
 
       - name: Upload MSIX draft to the Microsoft Store (no certification submit)
+        if: env.TENANT_ID != ''
         run: msstore publish -v
   # build-windows-arm64:
   #   runs-on: windows-11-arm
@@ -396,3 +411,21 @@ jobs:
   #               -H "Authorization: Bearer $CLOUDFLARE_TOKEN" \
   #               -H "Content-Type: application/json" \
   #               --data '{"purge_everything": true}'
+      - name: Clean up empty release on failure
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: |
+          TAG="v${{ steps.bump.outputs.version }}"
+          if [ -z "${{ steps.bump.outputs.version }}" ]; then
+            echo "no version claimed, nothing to clean"
+            exit 0
+          fi
+          COUNT=$(gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets | length' 2>/dev/null || echo missing)
+          if [ "$COUNT" = "0" ]; then
+            echo "deleting empty release $TAG"
+            gh release delete "$TAG" --repo "${{ github.repository }}" --yes --cleanup-tag || true
+          else
+            echo "release $TAG has $COUNT asset(s), keeping it"
+          fi

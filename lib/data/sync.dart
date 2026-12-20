@@ -79,12 +79,12 @@ class SyncService with ChangeNotifier {
 
   void reset() async {
     logger.d('reset');
+    // [ad-free fork] 同步功能对所有用户开放，去除 Pro 门控。
     enable =
-        ((authBloc.state.user?.pro ?? false) &&
-        (prefHelper.syncNodeSub ||
-            prefHelper.syncRoute ||
-            prefHelper.syncServer ||
-            prefHelper.syncSelectorSetting));
+        prefHelper.syncNodeSub ||
+        prefHelper.syncRoute ||
+        prefHelper.syncServer ||
+        prefHelper.syncSelectorSetting;
 
     password = await storage.read(key: 'syncPassword');
 

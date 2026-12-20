@@ -1,4 +1,7 @@
 name: Build Mac Store
+concurrency:
+  group: release-mac_store
+  cancel-in-progress: false
 
 on:
   # push:

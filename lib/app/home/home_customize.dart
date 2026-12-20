@@ -192,7 +192,6 @@ class CustomizableHomePage extends StatelessWidget {
                           }
                           return _getWidget(context, item.single, preset);
                         }),
-                        _columnEndBannerAd(context),
                       ],
                     ),
                   ),
@@ -203,20 +202,6 @@ class CustomizableHomePage extends StatelessWidget {
       ),
     );
   }
-}
-
-Widget _columnEndBannerAd(BuildContext context) {
-  return Padding(
-    padding: const EdgeInsets.only(top: 0),
-    child: BlocBuilder<AuthBloc, AuthState>(
-      builder: (context, state) {
-        if (state.proUser) {
-          return const SizedBox.shrink();
-        }
-        return const BannerAdWidget();
-      },
-    ),
-  );
 }
 
 Widget _getWidget(BuildContext context, String id, HomeLayoutPreset preset) {

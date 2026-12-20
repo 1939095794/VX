@@ -4639,6 +4639,9 @@ abstract class AppLocalizations {
   /// **'No data yet'**
   String get noData;
 
+  /// No description provided for @routeRuleEmpty.
+  String get routeRuleEmpty;
+
   /// No description provided for @autoTestNodes.
   ///
   /// In en, this message translates to:

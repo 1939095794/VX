@@ -39,8 +39,6 @@ import 'package:vx/app/layout_provider.dart';
 import 'package:vx/main.dart';
 import 'package:vx/utils/logger.dart';
 import 'package:vx/widgets/form_dialog.dart';
-import 'package:vx/widgets/pro_icon.dart';
-import 'package:vx/widgets/pro_promotion.dart';
 import 'package:vx/widgets/take_picture.dart';
 import 'package:zxing2/qrcode.dart';
 import 'package:provider/provider.dart';

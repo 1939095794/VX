@@ -1,4 +1,7 @@
 name: Release iOS test
+concurrency:
+  group: release-ios_test
+  cancel-in-progress: false
 
 on:
   # push:
