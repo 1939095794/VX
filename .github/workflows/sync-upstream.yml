@@ -65,6 +65,41 @@ jobs:
             echo "changed=true" >> $GITHUB_OUTPUT
           fi
 
+      - name: Generate upstream changelog for release notes
+        id: notes
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: |
+          set -e
+          LAST=""
+          if [ -f .github/synced-upstream-sha ]; then
+            LAST="$(tr -d '[:space:]' < .github/synced-upstream-sha)"
+          fi
+          mkdir -p .github
+          if [ -z "$LAST" ] || [ "$LAST" = "${{ steps.fetch.outputs.upstream_main }}" ]; then
+            printf '%s\n' '本次为首次同步或强制重建，未获取到可对比的上游提交。' > .github/latest-upstream-changelog.md
+            echo "count=0" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+          # 取上游两 SHA 之间的提交（不含 LAST 自身），按时间倒序
+          gh api "repos/5VNetwork/VX/compare/${LAST}...${{ steps.fetch.outputs.upstream_main }}" \
+            --jq '.commits[].sha' > /tmp/upstream-shas.txt 2>/dev/null || true
+          : > .github/latest-upstream-changelog.md
+          count=0
+          while read -r sha; do
+            [ -n "${sha:-}" ] || continue
+            msg="$(gh api "repos/5VNetwork/VX/commits/${sha}" --jq '.commit.message' 2>/dev/null | head -n 1 || true)"
+            [ -n "${msg:-}" ] || continue
+            printf -- '- %s\n' "${msg}" >> .github/latest-upstream-changelog.md
+            count=$((count + 1))
+          done < /tmp/upstream-shas.txt
+          {
+            echo ""
+            echo "> 以上为本次从上游 5VNetwork/VX 同步的 ${count} 条提交摘要。"
+          } >> .github/latest-upstream-changelog.md
+          echo "count=${count}" >> $GITHUB_OUTPUT
+
       - name: Save meta files before switching branches
         if: steps.check.outputs.changed == 'true'
         run: |
@@ -77,6 +112,7 @@ jobs:
           cp .github/scripts/bump-version.sh /tmp/vx-meta/.github/scripts/ 2>/dev/null || true
           cp .github/scripts/patch-dmg-branch.js /tmp/vx-meta/.github/scripts/ 2>/dev/null || true
           cp .github/synced-upstream-sha /tmp/vx-meta/.github/ 2>/dev/null || true
+          cp .github/latest-upstream-changelog.md /tmp/vx-meta/.github/ 2>/dev/null || true
           ls -R /tmp/vx-meta
 
       # 关键：从干净的上游代码重建，再重放 patch。
@@ -101,6 +137,7 @@ jobs:
           cp /tmp/vx-meta/.github/workflows/sync-upstream.yml .github/workflows/sync-upstream.yml
           cp /tmp/vx-meta/.github/scripts/bump-version.sh .github/scripts/ 2>/dev/null || true
           cp /tmp/vx-meta/.github/scripts/patch-dmg-branch.js .github/scripts/ 2>/dev/null || true
+          cp /tmp/vx-meta/.github/latest-upstream-changelog.md .github/ 2>/dev/null || true
           echo "${{ steps.fetch.outputs.upstream_main }}" > .github/synced-upstream-sha
           git add -A
           git commit -m "chore: sync upstream ${{ steps.fetch.outputs.upstream_main }} + reapply customizations" || echo "nothing to commit"
@@ -126,6 +163,7 @@ jobs:
           cp /tmp/vx-meta/.github/patches/vx-customizations-main.patch .github/patches/vx-customizations-main.patch
           cp /tmp/vx-meta/.github/scripts/bump-version.sh .github/scripts/ 2>/dev/null || true
           cp /tmp/vx-meta/.github/scripts/patch-dmg-branch.js .github/scripts/ 2>/dev/null || true
+          cp /tmp/vx-meta/.github/latest-upstream-changelog.md .github/ 2>/dev/null || true
           git add -A
           git commit -m "chore: sync upstream rpm + reapply customizations" || echo "nothing to commit"
           git push -f origin sync-rpm:rpm
@@ -153,6 +191,7 @@ jobs:
           cp /tmp/vx-meta/.github/patches/vx-customizations-main.patch .github/patches/vx-customizations-main.patch
           cp /tmp/vx-meta/.github/scripts/bump-version.sh .github/scripts/ 2>/dev/null || true
           cp /tmp/vx-meta/.github/scripts/patch-dmg-branch.js .github/scripts/ 2>/dev/null || true
+          cp /tmp/vx-meta/.github/latest-upstream-changelog.md .github/ 2>/dev/null || true
           git add -A
           git commit -m "chore: sync upstream dmg + reapply customizations" || echo "nothing to commit"
           git push -f origin sync-dmg:dmg

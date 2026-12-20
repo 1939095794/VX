@@ -82,11 +82,15 @@ find_round_tag() {
 ensure_release() {
   local tag="$1"
   gh release view "$tag" --repo "$REPO" >/dev/null 2>&1 && return 0
+  local notes_file="${RUNNER_TEMP:-/tmp}/vx-release-notes.txt"
+  if [ -s .github/latest-upstream-changelog.md ]; then
+    cp .github/latest-upstream-changelog.md "$notes_file"
+  else
+    printf '由构建自动创建，各平台产物将在构建完成后上传。\n' > "$notes_file"
+  fi
   gh release create "$tag" --repo "$REPO" \
     --title "$tag" \
-    --notes "由构建自动创建，各平台产物将在构建完成后上传。
-
-<!-- vx-build-round:${HEAD_SHA} -->" >/dev/null 2>&1 && return 0
+    --notes-file "$notes_file" >/dev/null 2>&1 && return 0
   # 别人刚好也建了，视为成功
   gh release view "$tag" --repo "$REPO" >/dev/null 2>&1
 }
