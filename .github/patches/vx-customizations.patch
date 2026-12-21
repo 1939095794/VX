@@ -2026,6 +2026,19 @@ index b65c9af..2ea9e62 100644
                              return Wrap(
                                runSpacing: 10,
                                spacing: 10,
+diff --git a/lib/app/routing/default.dart b/lib/app/routing/default.dart
+index 0e95f8e..0f8b5a5 100644
+--- a/lib/app/routing/default.dart
++++ b/lib/app/routing/default.dart
+@@ -125,7 +125,7 @@ enum DefaultRouteMode {
+       ),
+       DnsServerConfig(
+         name: al.dnsServerProxy,
+-        plainDnsServer: PlainDnsServer(addresses: ['1.1.1.1:53']),
++        dohDnsServer: DohDnsServer(url: 'https://dns.google/dns-query'),
+         cacheDuration: 3600,
+         // ipTags: [publicIpTag],
+       ),
 diff --git a/lib/app/routing/domain.dart b/lib/app/routing/domain.dart
 index 822c480..10ac388 100644
 --- a/lib/app/routing/domain.dart
