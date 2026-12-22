@@ -3866,7 +3866,7 @@ index e37c2ce..16278ea 100644
        supportedLocales: AppLocalizations.supportedLocales,
      );
 diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
-index 683b951..5df4b99 100644
+index bf30d2d..a80fd7c 100644
 --- a/android/app/src/main/AndroidManifest.xml
 +++ b/android/app/src/main/AndroidManifest.xml
 @@ -42,6 +42,10 @@
@@ -3892,7 +3892,7 @@ index 683b951..5df4b99 100644
 +    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
  
  </manifest>
- \ No newline at end of file
+\ No newline at end of file
 diff --git a/lib/main.dart b/lib/main.dart
 index 16278ea..6c94b15 100644
 --- a/lib/main.dart
