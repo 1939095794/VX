@@ -206,8 +206,9 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
                   ..headers['Range'] = 'bytes=0-${_probeBytes - 1}',
               )
               .timeout(const Duration(seconds: 10));
-          if (rsp.statusCode != 206 && rsp.statusCode != 200) {
+          if (rsp.statusCode != 206) {
             mirror.failures++;
+            await rsp.stream.drain<void>();
             return;
           }
           final bytes = await rsp.stream.fold<int>(0, (sum, chunk) => sum + chunk.length);
@@ -317,9 +318,34 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
     if (done.length != chunkCount) {
       throw HttpException('更新下载不完整 (${done.length}/$chunkCount)');
     }
+    // 拼接各分片独立 .part 临时文件到最终目标文件，避免并发写同一文件的指针串写
+    await _assembleChunks(destFile, chunkCount, total);
     // 校验实际文件大小，防止镜像返回假数据
     if (destFile.lengthSync() != total) {
       throw HttpException('更新文件大小校验失败');
+    }
+  }
+
+  Future<void> _assembleChunks(File destFile, int chunkCount, int total) async {
+    final raf = await destFile.open(mode: FileMode.writeOnly);
+    try {
+      await raf.truncate(total);
+      var offset = 0;
+      for (var i = 0; i < chunkCount; i++) {
+        final partFile = File('${destFile.path}.part.$i');
+        final expected = min(_chunkSize, total - offset);
+        if (!partFile.existsSync() || partFile.lengthSync() != expected) {
+          throw HttpException('分片 $i 数据缺失，无法拼接');
+        }
+        final bytes = await partFile.readAsBytes();
+        await raf.setPosition(offset);
+        await raf.writeFrom(bytes);
+        offset += expected;
+        await partFile.delete();
+      }
+      await raf.flush();
+    } finally {
+      await raf.close();
     }
   }
 
@@ -337,6 +363,7 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
   }) async {
     const maxRetries = 4;
     final expected = end - start + 1;
+    var chunkCounted = 0;
     for (var attempt = 0; attempt < maxRetries && !_cancelled; attempt++) {
       final mirror = _chooseMirror(ranked, attempt);
       _currentMirror = mirror;
@@ -346,24 +373,28 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
         final streamed = await _client
             .send(req)
             .timeout(const Duration(seconds: 25));
-        final rsp = await http.Response.fromStream(streamed);
-        if (rsp.statusCode != 206) {
-          throw HttpException('镜像 ${mirror.label} 不支持 Range: ${rsp.statusCode}');
+        if (streamed.statusCode != 206) {
+          await streamed.stream.drain<void>();
+          throw HttpException('镜像 ${mirror.label} 不支持 Range: ${streamed.statusCode}');
         }
-        // 每个 worker 独立打开 read/write 文件，既不截断续传区间，也不互相干扰文件指针
-        final raf = await destFile.open(mode: FileMode.write);
+        // 每个分片写独立 .part 临时文件，互不干扰，全部完成后再顺序拼接
+        final partFile = File('${destFile.path}.part.$chunkIndex');
+        if (partFile.existsSync()) await partFile.delete();
+        final raf = await partFile.open(mode: FileMode.writeOnly);
         var written = 0;
         try {
           await for (final chunk in streamed.stream) {
-            if (_cancelled) return;
-            if (written + chunk.length > expected) {
+            if (_cancelled) {
+              return;
+            }
+            final n = chunk.length;
+            if (written + n > expected) {
               throw HttpException('镜像 ${mirror.label} 返回超出 Range 的数据');
             }
-            await raf.setPosition(start + written);
             await raf.writeFrom(chunk);
-            final n = chunk.length;
             written += n;
             _committedBytes += n;
+            chunkCounted += n;
             _speedWindowBytes += n;
             _report(total);
           }
@@ -374,6 +405,9 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
         } finally {
           await raf.close();
         }
+        if (partFile.lengthSync() != expected) {
+          throw HttpException('分片 $chunkIndex 落盘长度校验失败');
+        }
         await lock.run(() async {
           done.add(chunkIndex);
           await partsFile.writeAsString(done.join(','));
@@ -382,6 +416,7 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
         _report(total);
         return;
       } catch (e) {
+        _committedBytes -= chunkCounted;
         mirror.failures++;
         logger.d('update chunk $chunkIndex via ${mirror.label} failed (attempt $attempt): $e');
       }
