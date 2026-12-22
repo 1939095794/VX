@@ -435,7 +435,7 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
       ..sort((a, b) {
         final fa = a.failures * 1000000.0;
         final fb = b.failures * 1000000.0;
-        return (a.scoreBytesPerSec - fa).compareTo(b.scoreBytesPerSec - fb);
+        return (b.scoreBytesPerSec - fb).compareTo(a.scoreBytesPerSec - fa);
       });
     return sorted[min(attempt, sorted.length - 1)];
   }
