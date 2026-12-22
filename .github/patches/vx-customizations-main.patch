@@ -6645,3 +6645,275 @@ index 34936a8..8b72240 100644
        logger.d('notification permission request: $e');
      }
 
+diff --git a/lib/app/outbound/outbound_page.dart b/lib/app/outbound/outbound_page.dart
+index 95c9e46..290dac7 100644
+--- a/lib/app/outbound/outbound_page.dart
++++ b/lib/app/outbound/outbound_page.dart
+@@ -285,6 +285,37 @@ class OutboundTableState extends State<OutboundTable> {
+             Row(
+               children: [
+                 const Expanded(child: GroupSelector()),
++                BlocSelector<OutboundBloc, OutboundState, NodeGroup?>(
++                  selector: (state) => state.selected,
++                  builder: (ctx, selected) {
++                    if (selected == null || selected.name == allGroup.name) {
++                      return const SizedBox();
++                    }
++                    final isCloudflare = selected is MySubscription
++                        ? (nodeTagStore?.isSubscriptionCloudflare(selected.id) ?? false)
++                        : (nodeTagStore?.isGroupCloudflare(selected.name) ?? false);
++                    return IconButton(
++                      tooltip: isCloudflare ? '取消 Cloudflare 组标签' : '整组设为 Cloudflare 节点',
++                      icon: Icon(
++                        Icons.cloud_outlined,
++                        color: isCloudflare ? const Color(0xFFF38020) : null,
++                      ),
++                      onPressed: () async {
++                        final target = isCloudflare ? VxNodeTag.normal : VxNodeTag.cloudflare;
++                        if (selected is MySubscription) {
++                          await nodeTagStore?.setSubscriptionTag(selected.id, target);
++                        } else {
++                          await nodeTagStore?.setGroupTag(selected.name, target);
++                        }
++                        if (ctx.mounted) {
++                          ctx.read<OutboundBloc>().add(
++                                GroupNodeTagChangedEvent(selected, target),
++                              );
++                        }
++                      },
++                    );
++                  },
++                ),
+                 BlocSelector<OutboundBloc, OutboundState, NodeGroup?>(
+                   selector: (state) {
+                     return state.selected;
+diff --git a/lib/app/outbound/outbounds_bloc.dart b/lib/app/outbound/outbounds_bloc.dart
+index da53a83..dc97597 100644
+--- a/lib/app/outbound/outbounds_bloc.dart
++++ b/lib/app/outbound/outbounds_bloc.dart
+@@ -78,6 +78,7 @@ class OutboundBloc extends Bloc<OutboundEvent, OutboundState> {
+     on<SwitchHandlerEvent>(_switchHandler);
+     on<ManuualSingleSelectionEvent>(_onManuualSingleSelection);
+     on<HandlerEdittedEvent>(_onHandlerEditted);
++    on<GroupNodeTagChangedEvent>(_onGroupNodeTagChanged);
+     on<HandlerUpdatedEvent>(_onHandlerUpdated);
+     // on<EnableDisableHandlerEvent>(_onEnableDisableHandler);
+     on<AddSelectedHandlersToGroupEvent>(_onAddSelectedHandlersToGroup);
+@@ -739,6 +740,18 @@ class OutboundBloc extends Bloc<OutboundEvent, OutboundState> {
+     await updateCountry([newHandler], emit);
+   }
+ 
++  Future<void> _onGroupNodeTagChanged(
++    GroupNodeTagChangedEvent e,
++    Emitter<OutboundState> emit,
++  ) async {
++    final handlers = await _outboundRepo.getHandlersByGroup(e.group.name);
++    for (final h in handlers) {
++      await nodeTagStore?.setTag(h.id, e.tag);
++    }
++    emit(state.copyWith(handlers: _sortHandlers(await _getHandlers(), state.sortCol)));
++    _xController.handlerAdded();
++  }
++
+   Future<void> _onAddHandlers(
+     AddHandlersEvent e,
+     Emitter<OutboundState> emit,
+@@ -808,6 +821,7 @@ class OutboundBloc extends Bloc<OutboundEvent, OutboundState> {
+     Emitter<OutboundState> emit,
+   ) async {
+     await _outboundRepo.removeHandlerGroup(e.group.name);
++    await nodeTagStore?.removeGroups([e.group.name]);
+     if (e.group.name == state.selected?.name) {
+       emit(state.copyWith(selected: () => null));
+       _pref.setNodeGroup(null);
+@@ -821,12 +835,14 @@ class OutboundBloc extends Bloc<OutboundEvent, OutboundState> {
+     final handlers = await _outboundRepo.getHandlersByGroup(e.group.name);
+     final ids = handlers.map((h) => h.id).toList();
+     await _outboundRepo.removeHandlerGroup(e.group.name);
++    await nodeTagStore?.removeGroups([e.group.name]);
+     if (e.group.name == state.selected?.name) {
+       emit(state.copyWith(selected: () => null));
+       _pref.setNodeGroup(null);
+     }
+     if (ids.isNotEmpty) {
+       await _outboundRepo.removeHandlersByIds(ids);
++      await nodeTagStore?.removeIds(ids);
+       await _xController.handlersRemoved(ids);
+     }
+     emit(
+@@ -868,7 +884,7 @@ class OutboundBloc extends Bloc<OutboundEvent, OutboundState> {
+ 
+     final resStream = await _xApiClient.speedTest(
+       SpeedTestRequest(
+-        handlers: handlersToBeTested.map((h) => h.toConfig()).toList(),
++        handlers: handlersToBeTested.map((h) => h.rawConfig()).toList(),
+         size: _pref.outboundSpeedTestBytes,
+       ),
+     );
+@@ -986,7 +1002,7 @@ class OutboundBloc extends Bloc<OutboundEvent, OutboundState> {
+         futures = batch
+             .map(
+               (h) => _xApiClient
+-                  .handlerUsable(HandlerUsableRequest(handler: h.toConfig()))
++                  .handlerUsable(HandlerUsableRequest(handler: h.rawConfig()))
+                   .then((res) async {
+                     _handlersUsableTesting.remove(h.id);
+                     final handlers = List<OutboundHandler>.from(state.handlers);
+@@ -1096,6 +1112,7 @@ class OutboundBloc extends Bloc<OutboundEvent, OutboundState> {
+     final wasSelected = state.selected?.name == e.sub.name;
+     try {
+       await _outboundRepo.removeSubscription(e.sub.id);
++      await nodeTagStore?.removeSubscriptions([e.sub.id]);
+     } catch (e) {
+       logger.e('removeSubscription', error: e);
+       rethrow;
+@@ -1601,6 +1618,15 @@ class AddHandlerToGroupEvent extends OutboundEvent {
+ 
+ class SubscriptionUpdatedEvent extends OutboundEvent {}
+ 
++class GroupNodeTagChangedEvent extends OutboundEvent {
++  const GroupNodeTagChangedEvent(this.group, this.tag);
++  final NodeGroup group;
++  final VxNodeTag tag;
++
++  @override
++  List<Object?> get props => [group.name, tag];
++}
++
+ abstract class NodeGroup {
+   String get name;
+   bool get placeOnTop;
+diff --git a/lib/data/custom_row_class.dart b/lib/data/custom_row_class.dart
+index b9d3e4c..0ed5703 100644
+--- a/lib/data/custom_row_class.dart
++++ b/lib/data/custom_row_class.dart
+@@ -189,16 +189,22 @@ class OutboundHandler {
+     return OutboundHandler(config: config);
+   }
+ 
+-  VxNodeTag get nodeTag => tagOfHandlerId(id);
++  VxNodeTag get nodeTag => tagOfHandler(id, subId: subId);
+ 
+-  HandlerConfig toConfig() {
++  /// Config with the canonical handler tag but without per-node optimizations.
++  /// Used for speed / latency probing so CF transport tuning cannot break tests.
++  HandlerConfig rawConfig() {
+     final copy = config.deepCopy();
+     if (copy.hasOutbound()) {
+       copy.outbound.tag = '$id';
+     } else {
+       copy.chain.tag = '$id';
+     }
+-    return optimizeHandlerConfig(copy, tagOfHandlerId(id));
++    return copy;
++  }
++
++  HandlerConfig toConfig() {
++    return optimizeHandlerConfig(rawConfig(), tagOfHandler(id, subId: subId));
+   }
+ 
+   outboundpb.OutboundHandler toStoredHandler({List<String> groupTags = const []}) {
+diff --git a/lib/utils/cloudflare_node_optimizer.dart b/lib/utils/cloudflare_node_optimizer.dart
+index b731c02..c570fad 100644
+--- a/lib/utils/cloudflare_node_optimizer.dart
++++ b/lib/utils/cloudflare_node_optimizer.dart
+@@ -13,6 +13,8 @@ import 'package:tm/protos/vx/transport/transport.pb.dart' as transportpb;
+ enum VxNodeTag { normal, cloudflare }
+ 
+ const String _kCloudflareTagPrefKey = 'vx_cloudflare_tagged_handler_ids';
++const String _kCloudflareSubscriptionsPrefKey = 'vx_cloudflare_tagged_subscription_ids';
++const String _kCloudflareGroupsPrefKey = 'vx_cloudflare_tagged_group_names';
+ 
+ String _encodeIds(Set<int> ids) {
+   final sorted = ids.toList()..sort();
+@@ -66,6 +68,70 @@ class NodeTagStore {
+   }
+ 
+   Set<int> get cloudflareIds => Set<int>.from(_ids());
++
++  // Whole-subscription / whole-group Cloudflare tags.
++  Set<int> _subIds() =>
++      _decodeIds(_pref.getString(_kCloudflareSubscriptionsPrefKey) ?? '');
++
++  Set<String> _groupNames() {
++    final raw = _pref.getStringList(_kCloudflareGroupsPrefKey) ?? const <String>[];
++    return raw.toSet();
++  }
++
++  bool isSubscriptionCloudflare(int id) => _subIds().contains(id);
++  bool isGroupCloudflare(String name) => _groupNames().contains(name);
++
++  Future<void> setSubscriptionTag(int id, VxNodeTag tag) async {
++    final ids = _subIds();
++    if (tag == VxNodeTag.cloudflare) {
++      ids.add(id);
++    } else {
++      ids.remove(id);
++    }
++    await _pref.setString(_kCloudflareSubscriptionsPrefKey, _encodeIds(ids));
++  }
++
++  Future<void> setGroupTag(String name, VxNodeTag tag) async {
++    final names = _groupNames();
++    if (tag == VxNodeTag.cloudflare) {
++      names.add(name);
++    } else {
++      names.remove(name);
++    }
++    await _pref.setStringList(_kCloudflareGroupsPrefKey, names.toList()..sort());
++  }
++
++  /// Inherit group/subscription tags for newly inserted handlers.
++  Future<void> inheritTagsForHandlers(
++    Iterable<({int id, int? subId, String? groupName})> handlers,
++  ) async {
++    final cfSubs = _subIds();
++    final cfGroups = _groupNames();
++    for (final h in handlers) {
++      if ((h.subId != null && cfSubs.contains(h.subId)) ||
++          (h.groupName != null && cfGroups.contains(h.groupName!))) {
++        await setTag(h.id, VxNodeTag.cloudflare);
++      }
++    }
++  }
++
++  Future<void> removeSubscriptions(Iterable<int> ids) async {
++    final current = _subIds();
++    final before = current.length;
++    current.removeAll(ids);
++    if (current.length != before) {
++      await _pref.setString(_kCloudflareSubscriptionsPrefKey, _encodeIds(current));
++    }
++  }
++
++  Future<void> removeGroups(Iterable<String> names) async {
++    final current = _groupNames();
++    final before = current.length;
++    current.removeAll(names);
++    if (current.length != before) {
++      await _pref.setStringList(_kCloudflareGroupsPrefKey, current.toList()..sort());
++    }
++  }
+ }
+ 
+ /// Global, in-memory tag store shared by the UI and config generation.
+@@ -83,6 +149,19 @@ VxNodeTag tagOfHandlerId(int id) =>
+         ? VxNodeTag.cloudflare
+         : VxNodeTag.normal;
+ 
++VxNodeTag tagOfHandler(int id, {int? subId, String? groupName}) {
++  final store = _nodeTagStore;
++  if (store == null) return VxNodeTag.normal;
++  if (store.isCloudflare(id)) return VxNodeTag.cloudflare;
++  if (subId != null && store.isSubscriptionCloudflare(subId)) {
++    return VxNodeTag.cloudflare;
++  }
++  if (groupName != null && store.isGroupCloudflare(groupName)) {
++    return VxNodeTag.cloudflare;
++  }
++  return VxNodeTag.normal;
++}
++
+ /// Applies Cloudflare Pages/Workers specific optimizations to a handler's
+ /// kernel config. Normal handlers are returned completely unchanged.
+ outboundpb.HandlerConfig optimizeHandlerConfig(

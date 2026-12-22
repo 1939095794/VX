@@ -286,6 +286,37 @@ class OutboundTableState extends State<OutboundTable> {
               children: [
                 const Expanded(child: GroupSelector()),
                 BlocSelector<OutboundBloc, OutboundState, NodeGroup?>(
+                  selector: (state) => state.selected,
+                  builder: (ctx, selected) {
+                    if (selected == null || selected.name == allGroup.name) {
+                      return const SizedBox();
+                    }
+                    final isCloudflare = selected is MySubscription
+                        ? (nodeTagStore?.isSubscriptionCloudflare(selected.id) ?? false)
+                        : (nodeTagStore?.isGroupCloudflare(selected.name) ?? false);
+                    return IconButton(
+                      tooltip: isCloudflare ? '取消 Cloudflare 组标签' : '整组设为 Cloudflare 节点',
+                      icon: Icon(
+                        Icons.cloud_outlined,
+                        color: isCloudflare ? const Color(0xFFF38020) : null,
+                      ),
+                      onPressed: () async {
+                        final target = isCloudflare ? VxNodeTag.normal : VxNodeTag.cloudflare;
+                        if (selected is MySubscription) {
+                          await nodeTagStore?.setSubscriptionTag(selected.id, target);
+                        } else {
+                          await nodeTagStore?.setGroupTag(selected.name, target);
+                        }
+                        if (ctx.mounted) {
+                          ctx.read<OutboundBloc>().add(
+                                GroupNodeTagChangedEvent(selected, target),
+                              );
+                        }
+                      },
+                    );
+                  },
+                ),
+                BlocSelector<OutboundBloc, OutboundState, NodeGroup?>(
                   selector: (state) {
                     return state.selected;
                   },

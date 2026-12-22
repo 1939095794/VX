@@ -78,6 +78,7 @@ class OutboundBloc extends Bloc<OutboundEvent, OutboundState> {
     on<SwitchHandlerEvent>(_switchHandler);
     on<ManuualSingleSelectionEvent>(_onManuualSingleSelection);
     on<HandlerEdittedEvent>(_onHandlerEditted);
+    on<GroupNodeTagChangedEvent>(_onGroupNodeTagChanged);
     on<HandlerUpdatedEvent>(_onHandlerUpdated);
     // on<EnableDisableHandlerEvent>(_onEnableDisableHandler);
     on<AddSelectedHandlersToGroupEvent>(_onAddSelectedHandlersToGroup);
@@ -739,6 +740,18 @@ class OutboundBloc extends Bloc<OutboundEvent, OutboundState> {
     await updateCountry([newHandler], emit);
   }
 
+  Future<void> _onGroupNodeTagChanged(
+    GroupNodeTagChangedEvent e,
+    Emitter<OutboundState> emit,
+  ) async {
+    final handlers = await _outboundRepo.getHandlersByGroup(e.group.name);
+    for (final h in handlers) {
+      await nodeTagStore?.setTag(h.id, e.tag);
+    }
+    emit(state.copyWith(handlers: _sortHandlers(await _getHandlers(), state.sortCol)));
+    _xController.handlerAdded();
+  }
+
   Future<void> _onAddHandlers(
     AddHandlersEvent e,
     Emitter<OutboundState> emit,
@@ -808,6 +821,7 @@ class OutboundBloc extends Bloc<OutboundEvent, OutboundState> {
     Emitter<OutboundState> emit,
   ) async {
     await _outboundRepo.removeHandlerGroup(e.group.name);
+    await nodeTagStore?.removeGroups([e.group.name]);
     if (e.group.name == state.selected?.name) {
       emit(state.copyWith(selected: () => null));
       _pref.setNodeGroup(null);
@@ -821,12 +835,14 @@ class OutboundBloc extends Bloc<OutboundEvent, OutboundState> {
     final handlers = await _outboundRepo.getHandlersByGroup(e.group.name);
     final ids = handlers.map((h) => h.id).toList();
     await _outboundRepo.removeHandlerGroup(e.group.name);
+    await nodeTagStore?.removeGroups([e.group.name]);
     if (e.group.name == state.selected?.name) {
       emit(state.copyWith(selected: () => null));
       _pref.setNodeGroup(null);
     }
     if (ids.isNotEmpty) {
       await _outboundRepo.removeHandlersByIds(ids);
+      await nodeTagStore?.removeIds(ids);
       await _xController.handlersRemoved(ids);
     }
     emit(
@@ -868,7 +884,7 @@ class OutboundBloc extends Bloc<OutboundEvent, OutboundState> {
 
     final resStream = await _xApiClient.speedTest(
       SpeedTestRequest(
-        handlers: handlersToBeTested.map((h) => h.toConfig()).toList(),
+        handlers: handlersToBeTested.map((h) => h.rawConfig()).toList(),
         size: _pref.outboundSpeedTestBytes,
       ),
     );
@@ -986,7 +1002,7 @@ class OutboundBloc extends Bloc<OutboundEvent, OutboundState> {
         futures = batch
             .map(
               (h) => _xApiClient
-                  .handlerUsable(HandlerUsableRequest(handler: h.toConfig()))
+                  .handlerUsable(HandlerUsableRequest(handler: h.rawConfig()))
                   .then((res) async {
                     _handlersUsableTesting.remove(h.id);
                     final handlers = List<OutboundHandler>.from(state.handlers);
@@ -1096,6 +1112,7 @@ class OutboundBloc extends Bloc<OutboundEvent, OutboundState> {
     final wasSelected = state.selected?.name == e.sub.name;
     try {
       await _outboundRepo.removeSubscription(e.sub.id);
+      await nodeTagStore?.removeSubscriptions([e.sub.id]);
     } catch (e) {
       logger.e('removeSubscription', error: e);
       rethrow;
@@ -1600,6 +1617,15 @@ class AddHandlerToGroupEvent extends OutboundEvent {
 // }
 
 class SubscriptionUpdatedEvent extends OutboundEvent {}
+
+class GroupNodeTagChangedEvent extends OutboundEvent {
+  const GroupNodeTagChangedEvent(this.group, this.tag);
+  final NodeGroup group;
+  final VxNodeTag tag;
+
+  @override
+  List<Object?> get props => [group.name, tag];
+}
 
 abstract class NodeGroup {
   String get name;
