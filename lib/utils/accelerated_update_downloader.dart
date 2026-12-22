@@ -517,7 +517,6 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
     }
     try {
       await plugin.requestNotificationsPermission();
-      await plugin.requestExactAlarmsPermission();
     } catch (e) {
       logger.d('notification permission request: $e');
     }

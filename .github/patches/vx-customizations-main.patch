@@ -6632,3 +6632,16 @@ index a24868c..4c213b6 100644
  import 'package:vx/utils/download.dart';
  import 'package:vx/utils/geodata.dart';
  import 'package:vx/utils/logger.dart';
+diff --git a/lib/utils/accelerated_update_downloader.dart b/lib/utils/accelerated_update_downloader.dart
+index 34936a8..8b72240 100644
+--- a/lib/utils/accelerated_update_downloader.dart
++++ b/lib/utils/accelerated_update_downloader.dart
+@@ -517,7 +517,6 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
+     }
+     try {
+       await plugin.requestNotificationsPermission();
+-      await plugin.requestExactAlarmsPermission();
+     } catch (e) {
+       logger.d('notification permission request: $e');
+     }
+
