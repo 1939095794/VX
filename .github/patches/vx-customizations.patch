@@ -3866,10 +3866,21 @@ index e37c2ce..16278ea 100644
        supportedLocales: AppLocalizations.supportedLocales,
      );
 diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
-index 683b951..4ad2101 100644
+index 683b951..5df4b99 100644
 --- a/android/app/src/main/AndroidManifest.xml
 +++ b/android/app/src/main/AndroidManifest.xml
-@@ -57,5 +57,11 @@
+@@ -42,6 +42,10 @@
+         </provider>
+         <receiver android:exported="false"
+             android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver" />
++        <!-- [ad-free fork] 后台更新下载前台服务 -->
++        <service android:name="com.dexterous.flutterlocalnotifications.ForegroundService"
++            android:exported="false" android:stopWithTask="false"
++            android:foregroundServiceType="dataSync" />
+         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id"
+             android:value="high_importance_channel" />
+     </application>
+@@ -57,5 +61,11 @@
          </intent>
      </queries>
      <uses-permission android:name="android.permission.INTERNET" />
@@ -3881,7 +3892,7 @@ index 683b951..4ad2101 100644
 +    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
  
  </manifest>
-\ No newline at end of file
+ \ No newline at end of file
 diff --git a/lib/main.dart b/lib/main.dart
 index 16278ea..6c94b15 100644
 --- a/lib/main.dart
@@ -4020,10 +4031,10 @@ index 16278ea..6c94b15 100644
                        try {
 diff --git a/lib/utils/accelerated_update_downloader.dart b/lib/utils/accelerated_update_downloader.dart
 new file mode 100644
-index 0000000..f8b5c3a
+index 0000000..f94d7ff
 --- /dev/null
 +++ b/lib/utils/accelerated_update_downloader.dart
-@@ -0,0 +1,647 @@
+@@ -0,0 +1,650 @@
 +// [ad-free fork] 分片并发 + 进度通知 + 后台下载 + 加速地址优选/低速自动切换下载器
 +import 'dart:async';
 +import 'dart:io';
@@ -4565,6 +4576,9 @@ index 0000000..f8b5c3a
 +          enableVibration: false,
 +        ),
 +        payload: 'vx_update',
++        foregroundServiceTypes: const {
++          AndroidServiceForegroundType.foregroundServiceTypeDataSync,
++        },
 +      );
 +      _foregroundStarted = true;
 +    } catch (e) {

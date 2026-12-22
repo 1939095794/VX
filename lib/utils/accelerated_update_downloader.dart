@@ -539,6 +539,9 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
           enableVibration: false,
         ),
         payload: 'vx_update',
+        foregroundServiceTypes: const {
+          AndroidServiceForegroundType.foregroundServiceTypeDataSync,
+        },
       );
       _foregroundStarted = true;
     } catch (e) {
