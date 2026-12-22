@@ -18,7 +18,7 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:app_links/app_links.dart';
-import 'package:drift/drift.dart' hide View;
+import 'package:drift/drift.dart' hide View, Column;
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -103,6 +103,7 @@ import 'package:vx/xconfig_helper.dart';
 import 'package:vx/app/layout_provider.dart';
 import 'package:vx/l10n/app_localizations.dart';
 import 'package:vx/utils/download.dart';
+import 'package:vx/utils/accelerated_update_downloader.dart';
 import 'package:vx/utils/geodata.dart';
 import 'package:vx/utils/auto_update_service.dart';
 import 'package:vx/theme.dart';
@@ -116,6 +117,50 @@ import 'firebase_options_cn.dart' as cn;
 part 'init.dart';
 part 'desktop_tray.dart';
 part 'router.dart';
+
+class _UpdateProgressSnackBar extends StatefulWidget {
+  final String version;
+  const _UpdateProgressSnackBar({super.key, required this.version});
+
+  @override
+  State<_UpdateProgressSnackBar> createState() => _UpdateProgressSnackBarState();
+}
+
+class _UpdateProgressSnackBarState extends State<_UpdateProgressSnackBar> {
+  @override
+  Widget build(BuildContext context) {
+    final p = context.watch<AcceleratedUpdateDownloader>().progress;
+    final pct = p == null ? 0 : (p.percent * 100).round();
+    final speed = p == null || p.speedBytesPerSec <= 0
+        ? '...'
+        : p.speedBytesPerSec >= 1024 * 1024
+            ? '${(p.speedBytesPerSec / 1024 / 1024).toStringAsFixed(1)} MB/s'
+            : '${(p.speedBytesPerSec / 1024).toStringAsFixed(0)} KB/s';
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('${AppLocalizations.of(context)!.downloading(widget.version)} · $pct%'),
+        if (p != null && p.total > 0) ...[
+          const SizedBox(height: 6),
+          LinearProgressIndicator(value: p.percent),
+          const SizedBox(height: 4),
+          Text(
+            '${_formatBytes(p.received)} / ${_formatBytes(p.total)} · $speed · ${p.mirrorLabel}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ] else
+          const SizedBox(height: 6),
+      ],
+    );
+  }
+
+  String _formatBytes(int bytes) {
+    if (bytes >= 1024 * 1024) return '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';
+    if (bytes >= 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
+    return '$bytes B';
+  }
+}
 
 void main() async {
   final startTime = DateTime.now();
@@ -141,6 +186,22 @@ void main() async {
   initRouter(pref); // Initialize router after preferences are loaded
   await initLogger(pref);
   await initNotification();
+  if (Platform.isAndroid) {
+    await flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            'vx_update_channel',
+            '应用更新下载',
+            description: '后台分片下载应用更新包',
+            importance: Importance.low,
+            showBadge: false,
+            playSound: false,
+            enableVibration: false,
+          ),
+        );
+  }
   await initSupabase();
   await setStartOnBoot(pref);
 
@@ -341,6 +402,12 @@ void main() async {
         ),
       ),
       Provider<MyLayout>(create: (_) => MyLayout()),
+      ChangeNotifierProvider(
+        create: (ctx) => AcceleratedUpdateDownloader(
+          fallbackDownloader: ctx.read<Downloader>(),
+          notifications: flutterLocalNotificationsPlugin,
+        ),
+      ),
       if (autoUpdateSupported)
         ChangeNotifierProvider(
           lazy: false,
@@ -348,7 +415,7 @@ void main() async {
             final a = AutoUpdateService(
               pref: pref,
               downloadUrl: 'https://github.com/1939095794/VX/releases/latest/download',
-              downloader: ctx.read<Downloader>().download,
+              downloader: ctx.read<AcceleratedUpdateDownloader>().download,
               currentVersion: version,
               logger: logger,
               assetName: githubAssetName,
@@ -378,17 +445,7 @@ void main() async {
                       final snackBarController = messenger.showSnackBar(
                         SnackBar(
                           persist: true,
-                          content: Row(
-                            children: [
-                              Text(
-                                AppLocalizations.of(
-                                  ctx,
-                                )!.downloading(release.version),
-                              ),
-                              const SizedBox(width: 12),
-                              smallCircularProgressIndicator,
-                            ],
-                          ),
+                          content: _UpdateProgressSnackBar(version: release.version),
                         ),
                       );
                       try {
