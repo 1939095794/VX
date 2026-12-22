@@ -80,6 +80,7 @@ import 'package:vx/app/settings/setting.dart';
 import 'package:vx/app/log/log_page.dart';
 import 'package:vx/app/routing/routing_page.dart';
 import 'package:vx/utils/backup_service.dart';
+import 'package:vx/utils/cloudflare_node_optimizer.dart';
 import 'package:vx/utils/node_test_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:vx/utils/random.dart';
@@ -176,6 +177,7 @@ void main() async {
   }
 
   final pref = await SharedPreferences.getInstance();
+  initNodeTagStore(pref);
   SnowflakeId.setMachineId(pref.machineId);
 
   resourceDirectory = await resourceDir();

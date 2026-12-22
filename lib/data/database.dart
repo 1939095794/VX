@@ -52,6 +52,7 @@ import 'package:vx/data/sync.pb.dart';
 import 'package:vx/l10n/app_localizations.dart';
 import 'package:vx/main.dart';
 import 'package:vx/pref_helper.dart';
+import 'package:vx/utils/cloudflare_node_optimizer.dart';
 import 'package:vx/utils/logger.dart';
 import 'package:vx/utils/path.dart';
 import 'package:json_annotation/json_annotation.dart' as ja;

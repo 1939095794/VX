@@ -48,6 +48,7 @@ import 'package:vx/utils/xapi_client.dart';
 import 'package:vx/widgets/form_dialog.dart';
 import 'package:vx/app/outbound/outbound_handler_card.dart';
 import 'package:vx/app/outbound/outbound_repo.dart';
+import 'package:vx/utils/cloudflare_node_optimizer.dart';
 import 'package:vx/utils/geoip.dart';
 
 part 'action_menu_anchor.dart';
@@ -1015,6 +1016,55 @@ class OutboundMenuAnchor extends StatelessWidget {
           child: Text(AppLocalizations.of(context)!.share),
         ),
         const Divider(),
+        SubmenuButton(
+          leadingIcon: const Icon(Icons.local_offer_outlined),
+          menuChildren: [
+            MenuItemButton(
+              leadingIcon: handler.nodeTag == VxNodeTag.cloudflare
+                  ? const Icon(Icons.check_rounded)
+                  : const Icon(Icons.cloud_outlined),
+              child: const Padding(
+                padding: EdgeInsets.only(left: 4),
+                child: Text('Cloudflare 节点'),
+              ),
+              onPressed: () async {
+                await nodeTagStore?.setTag(
+                  handler.id,
+                  VxNodeTag.cloudflare,
+                );
+                if (context.mounted) {
+                  context.read<OutboundBloc>().add(
+                        HandlerEdittedEvent(handler),
+                      );
+                }
+              },
+            ),
+            MenuItemButton(
+              leadingIcon: handler.nodeTag == VxNodeTag.normal
+                  ? const Icon(Icons.check_rounded)
+                  : const Icon(Icons.cloud_off_outlined),
+              child: const Padding(
+                padding: EdgeInsets.only(left: 4),
+                child: Text('普通节点'),
+              ),
+              onPressed: () async {
+                await nodeTagStore?.setTag(
+                  handler.id,
+                  VxNodeTag.normal,
+                );
+                if (context.mounted) {
+                  context.read<OutboundBloc>().add(
+                        HandlerEdittedEvent(handler),
+                      );
+                }
+              },
+            ),
+          ],
+          child: const Padding(
+            padding: EdgeInsets.only(left: 4),
+            child: Text('节点标签'),
+          ),
+        ),
         MenuItemButton(
           leadingIcon: const Icon(Icons.delete_outline_rounded),
           child: Padding(

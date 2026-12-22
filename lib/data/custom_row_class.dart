@@ -189,6 +189,8 @@ class OutboundHandler {
     return OutboundHandler(config: config);
   }
 
+  VxNodeTag get nodeTag => tagOfHandlerId(id);
+
   HandlerConfig toConfig() {
     final copy = config.deepCopy();
     if (copy.hasOutbound()) {
@@ -196,7 +198,7 @@ class OutboundHandler {
     } else {
       copy.chain.tag = '$id';
     }
-    return copy;
+    return optimizeHandlerConfig(copy, tagOfHandlerId(id));
   }
 
   outboundpb.OutboundHandler toStoredHandler({List<String> groupTags = const []}) {

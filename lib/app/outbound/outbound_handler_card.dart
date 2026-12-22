@@ -24,6 +24,7 @@ import 'package:vx/app/blocs/proxy_selector/proxy_selector_bloc.dart';
 import 'package:vx/data/database.dart';
 import 'package:vx/l10n/app_localizations.dart';
 import 'package:vx/theme.dart';
+import 'package:vx/utils/cloudflare_node_optimizer.dart';
 
 /// A modern card widget for displaying OutboundHandler in grid view
 class OutboundHandlerCard extends StatelessWidget {
@@ -168,12 +169,41 @@ class OutboundHandlerCard extends StatelessWidget {
                             ),
                           ),
                           const Gap(2),
-                          Text(
-                            handler.displayProtocol(),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.outline,
-                              fontSize: 11,
-                            ),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  handler.displayProtocol(),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.outline,
+                                    fontSize: 11,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (handler.nodeTag == VxNodeTag.cloudflare) ...[
+                                const Gap(6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF38020)
+                                        .withValues(alpha: 0.16),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Text(
+                                    'CF',
+                                    style: TextStyle(
+                                      color: Color(0xFFF38020),
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ],
                       ),

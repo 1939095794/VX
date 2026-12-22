@@ -38,6 +38,7 @@ import 'package:vx/app/x_controller.dart';
 import 'package:vx/auth/auth_bloc.dart';
 import 'package:vx/common/list.dart';
 import 'package:vx/pref_helper.dart';
+import 'package:vx/utils/cloudflare_node_optimizer.dart';
 import 'package:vx/utils/logger.dart';
 import 'package:flutter_common/util/net.dart';
 import 'package:vx/data/database.dart';
@@ -529,6 +530,7 @@ class OutboundBloc extends Bloc<OutboundEvent, OutboundState> {
     Emitter<OutboundState> emit,
   ) async {
     await _outboundRepo.removeHandlersByIds(e.ids);
+    await nodeTagStore?.removeIds(e.ids);
     emit(
       state.copyWith(
         handlers: _sortHandlers(await _getHandlers(), state.sortCol),
@@ -547,6 +549,7 @@ class OutboundBloc extends Bloc<OutboundEvent, OutboundState> {
         .toList();
     if (ids.isEmpty) return;
     await _outboundRepo.removeHandlersByIds(ids);
+    await nodeTagStore?.removeIds(ids);
     emit(
       state.copyWith(
         handlers: _sortHandlers(await _getHandlers(), state.sortCol),
