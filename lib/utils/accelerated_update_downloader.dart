@@ -485,8 +485,12 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
 
   void _updateProgress(UpdateProgress next) {
     _progress = next;
-    if (Platform.isAndroid && _foregroundStarted) {
-      _pushNotification(next);
+    if (Platform.isAndroid) {
+      try {
+        _pushNotification(next);
+      } catch (e) {
+        logger.d('update progress notification: $e');
+      }
     }
     notifyListeners();
   }
@@ -520,32 +524,9 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
     } catch (e) {
       logger.d('notification permission request: $e');
     }
-    try {
-      await plugin.startForegroundService(
-        id: notificationId,
-        title: 'VX 正在下载新版本',
-        body: '准备下载更新',
-        notificationDetails: const AndroidNotificationDetails(
-          'vx_update_channel',
-          '应用更新下载',
-          channelDescription: '后台分片下载应用更新包',
-          importance: Importance.low,
-          priority: Priority.low,
-          ongoing: true,
-          onlyAlertOnce: true,
-          showProgress: true,
-          playSound: false,
-          enableVibration: false,
-        ),
-        payload: 'vx_update',
-        foregroundServiceTypes: const {
-          AndroidServiceForegroundType.foregroundServiceTypeDataSync,
-        },
-      );
-      _foregroundStarted = true;
-    } catch (e) {
-      logger.d('startForegroundService: $e');
-    }
+    // 不使用独立前台服务：flutter_local_notifications 的 ForegroundService
+    // 在部分 Android 13/14 机型上启动时会因原生未捕获异常直接杀进程（点更新闪退）。
+    // VX 的 VPN 常驻服务已让进程保持前台，普通通知 + SnackBar 进度条即可可靠后台下载。
   }
 
   Future<void> _startForeground(
@@ -580,7 +561,8 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
     if (text == _lastNotificationText) return;
     _lastNotificationText = text;
     _lastNotificationAt = now;
-    notifications.show(
+    try {
+      notifications.show(
       id: notificationId,
       title: 'VX 正在下载新版本',
       body: text,
@@ -601,24 +583,19 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
           enableVibration: false,
         ),
       ),
-      payload: 'vx_update',
-    );
+        payload: 'vx_update',
+      );
+    } catch (e) {
+      logger.d('update progress notification: $e');
+    }
   }
 
   Future<void> _stopForeground() async {
     if (!Platform.isAndroid) return;
     try {
-    await notifications.cancel(id: notificationId);
+      await notifications.cancel(id: notificationId);
     } catch (_) {}
-    if (_foregroundStarted) {
-      try {
-        await notifications
-            .resolvePlatformSpecificImplementation<
-                AndroidFlutterLocalNotificationsPlugin>()
-            ?.stopForegroundService();
-      } catch (_) {}
-      _foregroundStarted = false;
-    }
+    _foregroundStarted = false;
     _lastNotificationText = '';
   }
 }

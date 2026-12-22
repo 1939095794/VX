@@ -442,20 +442,33 @@ void main() async {
                           .setSkipCurrentVersion();
                     },
                     updateToRelease: (release) async {
-                      final ctx = rootNavigationKey.currentContext!;
-                      final messenger = ScaffoldMessenger.of(ctx);
-                      final snackBarController = messenger.showSnackBar(
-                        SnackBar(
-                          persist: true,
-                          content: _UpdateProgressSnackBar(version: release.version),
-                        ),
-                      );
+                      final ctx = rootNavigationKey.currentContext;
+                      if (ctx == null || !ctx.mounted) {
+                        await rootNavigationKey.currentContext
+                            ?.read<AutoUpdateService>()
+                            .updateToRelease(release);
+                        return;
+                      }
+                      ScaffoldMessengerState? messenger;
+                      try {
+                        messenger = ScaffoldMessenger.of(ctx);
+                        messenger.showSnackBar(
+                          SnackBar(
+                            persist: true,
+                            content: _UpdateProgressSnackBar(version: release.version),
+                          ),
+                        );
+                      } catch (e) {
+                        logger.d('update progress snackbar: $e');
+                      }
                       try {
                         await ctx.read<AutoUpdateService>().updateToRelease(
                           release,
                         );
                       } finally {
-                        snackBarController.close();
+                        try {
+                          messenger?.hideCurrentSnackBar();
+                        } catch (_) {}
                       }
                     },
                   ),
