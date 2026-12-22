@@ -45,6 +45,7 @@ import 'package:vx/l10n/app_localizations.dart';
 import 'package:vx/utils/logger.dart';
 import 'package:vx/utils/qr.dart';
 import 'package:vx/utils/xapi_client.dart';
+import 'package:vx/widgets/cloudflare_node_badge.dart';
 import 'package:vx/widgets/form_dialog.dart';
 import 'package:vx/app/outbound/outbound_handler_card.dart';
 import 'package:vx/app/outbound/outbound_repo.dart';
@@ -1722,12 +1723,19 @@ enum Col {
               children: [
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 33),
-                  child: AutoSizeText(
-                    isProduction()
-                        ? handler.name
-                        : '${handler.name}(${handler.id})',
-                    minFontSize: 10,
-                    maxLines: 2,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: AutoSizeText(
+                          isProduction()
+                              ? handler.name
+                              : '${handler.name}(${handler.id})',
+                          minFontSize: 10,
+                          maxLines: 2,
+                        ),
+                      ),
+                      CloudflareNodeBadge(tag: handler.nodeTag, size: 14),
+                    ],
                   ),
                 ),
                 // if (MediaQuery.sizeOf(context).width <= 680)
@@ -1748,10 +1756,17 @@ enum Col {
           flex: 3,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: AutoSizeText(
-              isProduction() ? handler.name : '${handler.name}(${handler.id})',
-              minFontSize: 10,
-              maxLines: 2,
+            child: Row(
+              children: [
+                Expanded(
+                  child: AutoSizeText(
+                    isProduction() ? handler.name : '${handler.name}(${handler.id})',
+                    minFontSize: 10,
+                    maxLines: 2,
+                  ),
+                ),
+                CloudflareNodeBadge(tag: handler.nodeTag, size: 14),
+              ],
             ),
           ),
         );
