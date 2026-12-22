@@ -65,6 +65,7 @@ import 'package:vx/main.dart';
 import 'package:collection/collection.dart';
 import 'package:vx/utils/logger.dart';
 import 'package:vx/utils/xapi_client.dart';
+import 'package:vx/widgets/cloudflare_node_badge.dart';
 import 'package:vx/widgets/circular_progress_indicator.dart';
 import 'package:vx/widgets/home_card.dart';
 import 'package:tm/protos/app/api/api.pb.dart' as api_pb;
