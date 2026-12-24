@@ -61,7 +61,7 @@ jobs:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
         run: |
           gh release download build \
-            -R 5VNetwork/vx-core \
+            -R ${{ github.repository_owner }}/vx-core \
             -p "tm-macos.xcframework.zip"
           unzip tm-macos.xcframework.zip 
           mv tm.xcframework macos/tm.xcframework

@@ -99,7 +99,7 @@ jobs:
         shell: bash
         run: |
           gh release download build \
-            -R 5VNetwork/vx-core \
+            -R ${{ github.repository_owner }}/vx-core \
             -p "x_win_arm64.zip" \
             -p "x_win_x86_64.zip"
 

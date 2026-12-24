@@ -64,7 +64,7 @@ jobs:
         shell: bash
         run: |
           gh release download build \
-            -R 5VNetwork/vx-core \
+            -R ${{ github.repository_owner }}/vx-core \
             -p "x.aar"
           cp x.aar ../tm-plugin/tm_android/android/libs/x.aar
 
