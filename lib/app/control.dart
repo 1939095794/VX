@@ -15,7 +15,6 @@
 
 import 'dart:io';
 
-import 'package:ads/ad.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
@@ -39,14 +38,12 @@ import 'package:tm/protos/vx/router/router.pbenum.dart';
 import 'package:vx/app/outbound/outbounds_bloc.dart';
 import 'package:vx/app/outbound/outbound_repo.dart';
 import 'package:vx/app/blocs/proxy_selector/proxy_selector_bloc.dart';
-import 'package:vx/auth/auth_bloc.dart';
 import 'package:vx/common/common.dart';
 import 'package:vx/data/database.dart';
 import 'package:vx/main.dart';
 import 'package:vx/app/routing/selector_widget.dart';
 import 'package:vx/theme.dart';
 import 'package:vx/widgets/info_widget.dart';
-import 'package:vx/widgets/pro_promotion.dart';
 
 enum ProxySelectorManualNodeSelectionMode {
   single,
@@ -113,14 +110,6 @@ class Control extends StatelessWidget {
             },
             icon: const Icon(Icons.help_outline_rounded),
           ),
-        ),
-        BlocBuilder<AuthBloc, AuthState>(
-          builder: (context, state) {
-            if (state.proUser) {
-              return const SizedBox.shrink();
-            }
-            return const BannerAdWidget();
-          },
         ),
       ],
     );

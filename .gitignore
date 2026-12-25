@@ -104,3 +104,7 @@ ios/Runner.ipa
 sentry.properties
 vx-packet-tunnel/
 .sentry-native
+# 本地签名材料（绝不能提交）
+.signing/
+android/key.properties
+android/upload-keystore.jks

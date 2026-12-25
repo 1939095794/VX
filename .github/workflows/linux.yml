@@ -20,6 +20,13 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Bump version
+        id: bump
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: bash .github/scripts/bump-version.sh
+
       - name: Checkout dependencies
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}

@@ -34,8 +34,6 @@ import 'package:vx/utils/qr.dart';
 import 'package:vx/utils/realm.dart';
 import 'package:vx/utils/realm_url_crypto.dart';
 import 'package:vx/widgets/form_dialog.dart';
-import 'package:vx/widgets/pro_icon.dart';
-import 'package:vx/widgets/pro_promotion.dart';
 import 'package:vx/widgets/take_picture.dart';
 import 'package:vx/widgets/text_divider.dart';
 
@@ -279,11 +277,8 @@ class _ReceivePaneState extends State<_ReceivePane> {
       builder: (context) => _RegenerateUrlDialog(currentUrl: current),
     );
     if (endpoint == null || !mounted) return;
+    // [ad-free fork] 所有用户视为 Pro，不再弹出购买推广。
     final pro = context.read<AuthBloc>().state.proUser;
-    if (endpoint.host == defaultRealmRendezvousHost && !pro) {
-      showProPromotionDialog(context);
-      return;
-    }
     setState(() => _regenerating = true);
     try {
       await context.read<FileTransferController>().regenerateShareUrl(
@@ -684,20 +679,11 @@ class _RegenerateUrlDialogState extends State<_RegenerateUrlDialog> {
       case _RealmServerChoice.public:
         endpoint = const _RealmServerEndpoint(host: publicRealmRendezvousHost);
       case _RealmServerChoice.pro:
-        if (context.read<AuthBloc>().state.proUser != true) {
-          showProPromotionDialog(context);
-          return;
-        }
         endpoint = const _RealmServerEndpoint(host: defaultRealmRendezvousHost);
       case _RealmServerChoice.custom:
         endpoint = _parseRealmServerInput(_customController.text);
         if (endpoint == null) {
           setState(() => _error = l10n.fileTransferInvalidRealmServer);
-          return;
-        }
-        if (endpoint.host == defaultRealmRendezvousHost &&
-            context.read<AuthBloc>().state.proUser != true) {
-          showProPromotionDialog(context);
           return;
         }
     }
@@ -707,7 +693,6 @@ class _RegenerateUrlDialogState extends State<_RegenerateUrlDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final pro = context.watch<AuthBloc>().state.proUser;
     return AlertDialog(
       title: Text(l10n.fileTransferRegenerateUrlTitle),
       content: Column(
@@ -720,10 +705,6 @@ class _RegenerateUrlDialogState extends State<_RegenerateUrlDialog> {
             groupValue: _choice,
             onChanged: (value) {
               if (value == null) return;
-              if (value == _RealmServerChoice.pro && !pro) {
-                showProPromotionDialog(context);
-                return;
-              }
               setState(() {
                 _choice = value;
                 _error = null;
@@ -739,9 +720,7 @@ class _RegenerateUrlDialogState extends State<_RegenerateUrlDialog> {
                 ),
                 RadioListTile<_RealmServerChoice>(
                   contentPadding: EdgeInsets.zero,
-                  title: AppendProIcon(
-                    child: const Text(defaultRealmRendezvousHost),
-                  ),
+                  title: const Text(defaultRealmRendezvousHost),
                   value: _RealmServerChoice.pro,
                 ),
                 RadioListTile<_RealmServerChoice>(

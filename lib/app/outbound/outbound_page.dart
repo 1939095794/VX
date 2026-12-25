@@ -17,7 +17,6 @@ import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
 
-import 'package:ads/ad.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/gestures.dart';
@@ -46,9 +45,11 @@ import 'package:vx/l10n/app_localizations.dart';
 import 'package:vx/utils/logger.dart';
 import 'package:vx/utils/qr.dart';
 import 'package:vx/utils/xapi_client.dart';
+import 'package:vx/widgets/cloudflare_node_badge.dart';
 import 'package:vx/widgets/form_dialog.dart';
 import 'package:vx/app/outbound/outbound_handler_card.dart';
 import 'package:vx/app/outbound/outbound_repo.dart';
+import 'package:vx/utils/cloudflare_node_optimizer.dart';
 import 'package:vx/utils/geoip.dart';
 
 part 'action_menu_anchor.dart';
@@ -286,6 +287,37 @@ class OutboundTableState extends State<OutboundTable> {
               children: [
                 const Expanded(child: GroupSelector()),
                 BlocSelector<OutboundBloc, OutboundState, NodeGroup?>(
+                  selector: (state) => state.selected,
+                  builder: (ctx, selected) {
+                    if (selected == null || selected.name == allGroup.name) {
+                      return const SizedBox();
+                    }
+                    final isCloudflare = selected is MySubscription
+                        ? (nodeTagStore?.isSubscriptionCloudflare(selected.id) ?? false)
+                        : (nodeTagStore?.isGroupCloudflare(selected.name) ?? false);
+                    return IconButton(
+                      tooltip: isCloudflare ? '取消 Cloudflare 组标签' : '整组设为 Cloudflare 节点',
+                      icon: Icon(
+                        Icons.cloud_outlined,
+                        color: isCloudflare ? const Color(0xFFF38020) : null,
+                      ),
+                      onPressed: () async {
+                        final target = isCloudflare ? VxNodeTag.normal : VxNodeTag.cloudflare;
+                        if (selected is MySubscription) {
+                          await nodeTagStore?.setSubscriptionTag(selected.id, target);
+                        } else {
+                          await nodeTagStore?.setGroupTag(selected.name, target);
+                        }
+                        if (ctx.mounted) {
+                          ctx.read<OutboundBloc>().add(
+                                GroupNodeTagChangedEvent(selected, target),
+                              );
+                        }
+                      },
+                    );
+                  },
+                ),
+                BlocSelector<OutboundBloc, OutboundState, NodeGroup?>(
                   selector: (state) {
                     return state.selected;
                   },
@@ -410,10 +442,6 @@ class OutboundTableState extends State<OutboundTable> {
                                             }
 
                                             final handlers = r.$2;
-                                            final showAd = !context
-                                                .watch<AuthBloc>()
-                                                .state
-                                                .proUser;
                                             if (viewMode ==
                                                 OutboundViewMode.grid) {
                                               // Grid View
@@ -503,7 +531,6 @@ class OutboundTableState extends State<OutboundTable> {
                                                       ),
                                                     ),
                                                   ),
-                                                  if (showAd) const Ads(),
                                                   const SliverToBoxAdapter(
                                                     child: SizedBox(height: 70),
                                                   ),
@@ -596,7 +623,6 @@ class OutboundTableState extends State<OutboundTable> {
                                                   const SliverToBoxAdapter(
                                                     child: SizedBox(height: 10),
                                                   ),
-                                                  if (showAd) const Ads(),
                                                   const SliverToBoxAdapter(
                                                     child: SizedBox(height: 70),
                                                   ),
@@ -1022,6 +1048,55 @@ class OutboundMenuAnchor extends StatelessWidget {
           child: Text(AppLocalizations.of(context)!.share),
         ),
         const Divider(),
+        SubmenuButton(
+          leadingIcon: const Icon(Icons.local_offer_outlined),
+          menuChildren: [
+            MenuItemButton(
+              leadingIcon: handler.nodeTag == VxNodeTag.cloudflare
+                  ? const Icon(Icons.check_rounded)
+                  : const Icon(Icons.cloud_outlined),
+              child: const Padding(
+                padding: EdgeInsets.only(left: 4),
+                child: Text('Cloudflare 节点'),
+              ),
+              onPressed: () async {
+                await nodeTagStore?.setTag(
+                  handler.id,
+                  VxNodeTag.cloudflare,
+                );
+                if (context.mounted) {
+                  context.read<OutboundBloc>().add(
+                        HandlerEdittedEvent(handler),
+                      );
+                }
+              },
+            ),
+            MenuItemButton(
+              leadingIcon: handler.nodeTag == VxNodeTag.normal
+                  ? const Icon(Icons.check_rounded)
+                  : const Icon(Icons.cloud_off_outlined),
+              child: const Padding(
+                padding: EdgeInsets.only(left: 4),
+                child: Text('普通节点'),
+              ),
+              onPressed: () async {
+                await nodeTagStore?.setTag(
+                  handler.id,
+                  VxNodeTag.normal,
+                );
+                if (context.mounted) {
+                  context.read<OutboundBloc>().add(
+                        HandlerEdittedEvent(handler),
+                      );
+                }
+              },
+            ),
+          ],
+          child: const Padding(
+            padding: EdgeInsets.only(left: 4),
+            child: Text('节点标签'),
+          ),
+        ),
         MenuItemButton(
           leadingIcon: const Icon(Icons.delete_outline_rounded),
           child: Padding(
@@ -1648,12 +1723,19 @@ enum Col {
               children: [
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 33),
-                  child: AutoSizeText(
-                    isProduction()
-                        ? handler.name
-                        : '${handler.name}(${handler.id})',
-                    minFontSize: 10,
-                    maxLines: 2,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: AutoSizeText(
+                          isProduction()
+                              ? handler.name
+                              : '${handler.name}(${handler.id})',
+                          minFontSize: 10,
+                          maxLines: 2,
+                        ),
+                      ),
+                      CloudflareNodeBadge(tag: handler.nodeTag, size: 14),
+                    ],
                   ),
                 ),
                 // if (MediaQuery.sizeOf(context).width <= 680)
@@ -1674,10 +1756,17 @@ enum Col {
           flex: 3,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: AutoSizeText(
-              isProduction() ? handler.name : '${handler.name}(${handler.id})',
-              minFontSize: 10,
-              maxLines: 2,
+            child: Row(
+              children: [
+                Expanded(
+                  child: AutoSizeText(
+                    isProduction() ? handler.name : '${handler.name}(${handler.id})',
+                    minFontSize: 10,
+                    maxLines: 2,
+                  ),
+                ),
+                CloudflareNodeBadge(tag: handler.nodeTag, size: 14),
+              ],
             ),
           ),
         );

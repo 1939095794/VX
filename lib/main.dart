@@ -14,13 +14,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
 
-import 'package:ads/ads_provider.dart';
 import 'package:app_links/app_links.dart';
-import 'package:drift/drift.dart' hide View;
+import 'package:drift/drift.dart' hide View, Column;
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -35,7 +33,6 @@ import 'package:launch_at_startup/launch_at_startup.dart';
 import 'package:macos_window_utils/macos/ns_window_button_type.dart';
 import 'package:macos_window_utils/window_manipulator.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:path/path.dart' as path;
 import 'package:provider/provider.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -53,7 +50,6 @@ import 'package:vx/app/outbound/subscription.dart';
 import 'package:vx/app/outbound/subscription_bloc.dart';
 import 'package:vx/app/routing/repo.dart';
 import 'package:vx/app/server/deployer.dart';
-import 'package:vx/app/settings/ads.dart';
 import 'package:vx/app/settings/debug.dart';
 import 'package:vx/app/settings/general/general.dart';
 import 'package:vx/app/windows_host_api.g.dart';
@@ -70,7 +66,6 @@ import 'package:vx/common/extension.dart';
 import 'package:vx/data/database_provider.dart';
 import 'package:vx/data/realm_device.dart';
 import 'package:vx/data/sync.dart';
-import 'package:vx/iap/pro.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:vx/app/outbound/outbound_page.dart';
 import 'package:vx/app/settings/account.dart';
@@ -84,15 +79,14 @@ import 'package:vx/app/settings/privacy.dart';
 import 'package:vx/app/settings/setting.dart';
 import 'package:vx/app/log/log_page.dart';
 import 'package:vx/app/routing/routing_page.dart';
-import 'package:vx/utils/activate.dart';
 import 'package:vx/utils/backup_service.dart';
+import 'package:vx/utils/cloudflare_node_optimizer.dart';
 import 'package:vx/utils/node_test_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:vx/utils/random.dart';
 import 'package:vx/utils/root.dart';
 import 'package:flutter_common/auth/auth_provider.dart';
 import 'package:flutter_common/l10n/app_localizations.dart' as xv_localizations;
-import 'package:ads/l10n/app_localizations.dart' as ads_localizations;
 import 'package:flutter_common/services/auto_update.dart';
 import 'package:vx/widgets/circular_progress_indicator.dart';
 import 'firebase_options_production.dart' as production;
@@ -110,6 +104,7 @@ import 'package:vx/xconfig_helper.dart';
 import 'package:vx/app/layout_provider.dart';
 import 'package:vx/l10n/app_localizations.dart';
 import 'package:vx/utils/download.dart';
+import 'package:vx/utils/accelerated_update_downloader.dart';
 import 'package:vx/utils/geodata.dart';
 import 'package:vx/utils/auto_update_service.dart';
 import 'package:vx/theme.dart';
@@ -123,6 +118,50 @@ import 'firebase_options_cn.dart' as cn;
 part 'init.dart';
 part 'desktop_tray.dart';
 part 'router.dart';
+
+class _UpdateProgressSnackBar extends StatefulWidget {
+  final String version;
+  const _UpdateProgressSnackBar({super.key, required this.version});
+
+  @override
+  State<_UpdateProgressSnackBar> createState() => _UpdateProgressSnackBarState();
+}
+
+class _UpdateProgressSnackBarState extends State<_UpdateProgressSnackBar> {
+  @override
+  Widget build(BuildContext context) {
+    final p = context.watch<AcceleratedUpdateDownloader>().progress;
+    final pct = p == null ? 0 : (p.percent * 100).round();
+    final speed = p == null || p.speedBytesPerSec <= 0
+        ? '...'
+        : p.speedBytesPerSec >= 1024 * 1024
+            ? '${(p.speedBytesPerSec / 1024 / 1024).toStringAsFixed(1)} MB/s'
+            : '${(p.speedBytesPerSec / 1024).toStringAsFixed(0)} KB/s';
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('${AppLocalizations.of(context)!.downloading(widget.version)} · $pct%'),
+        if (p != null && p.total > 0) ...[
+          const SizedBox(height: 6),
+          LinearProgressIndicator(value: p.percent),
+          const SizedBox(height: 4),
+          Text(
+            '${_formatBytes(p.received)} / ${_formatBytes(p.total)} · $speed · ${p.mirrorLabel}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ] else
+          const SizedBox(height: 6),
+      ],
+    );
+  }
+
+  String _formatBytes(int bytes) {
+    if (bytes >= 1024 * 1024) return '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';
+    if (bytes >= 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
+    return '$bytes B';
+  }
+}
 
 void main() async {
   final startTime = DateTime.now();
@@ -138,6 +177,7 @@ void main() async {
   }
 
   final pref = await SharedPreferences.getInstance();
+  initNodeTagStore(pref);
   SnowflakeId.setMachineId(pref.machineId);
 
   resourceDirectory = await resourceDir();
@@ -148,10 +188,27 @@ void main() async {
   initRouter(pref); // Initialize router after preferences are loaded
   await initLogger(pref);
   await initNotification();
+  if (Platform.isAndroid) {
+    await flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            'vx_update_channel',
+            '应用更新下载',
+            description: '后台分片下载应用更新包',
+            importance: Importance.low,
+            showBadge: false,
+            playSound: false,
+            enableVibration: false,
+          ),
+        );
+  }
   await initSupabase();
   await setStartOnBoot(pref);
 
-  bool isActivated = false;
+  // [ad-free fork] 移除 licence 校验：所有用户视为已激活。
+  const bool isActivated = true;
   AppDatabase? database;
   FlutterSecureStorage storage = const FlutterSecureStorage();
   await Future.wait([
@@ -165,26 +222,6 @@ void main() async {
       }
       logger.d('isRunningAsAdmin: $isRunningAsAdmin');
     }),
-    Future(() async {
-      try {
-        // auth
-        String? licence = await storage.read(key: 'licence');
-        if (licence != null) {
-          String? uniqueId = await storage.read(key: uniqueIdKey);
-          if (uniqueId != null) {
-            isActivated = await validateLicence(
-              Licence.fromJson(jsonDecode(licence)),
-              uniqueId,
-            );
-            if (!isActivated) {
-              await storage.delete(key: 'licence');
-            }
-          }
-        }
-      } catch (e) {
-        logger.e('Error validating licence', error: e);
-      }
-    }),
   ]);
 
   final authProvider = SupabaseAuth(
@@ -192,9 +229,6 @@ void main() async {
     iosClientId: iosClientId,
     loginCallbackUrl: 'vx://login-callback/',
   );
-  final proPurchases = Platform.isWindows || Platform.isLinux
-      ? null
-      : ProPurchases(authProvider);
 
   if (kDebugMode) {
     Bloc.observer = const AppBlocObserver();
@@ -212,7 +246,6 @@ void main() async {
         ),
       ),
       Provider(create: (ctx) => XApiClient(pref, storage)..init(), lazy: false),
-      ChangeNotifierProvider.value(value: proPurchases),
       ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
       Provider.value(value: pref),
       Provider.value(value: storage),
@@ -331,28 +364,7 @@ void main() async {
           authBloc: ctx.read<AuthBloc>(),
         ),
       ),
-      ChangeNotifierProvider<AdsProvider>(
-        lazy: false,
-        create: (ctx) {
-          final adsProvider = AdsProvider(
-            adsDirectory: path.join(resourceDirectory.path, 'ads'),
-            sharedPreferences: pref,
-            logger: logger,
-            downloadFunction: ctx.read<Downloader>().downloadProxyFirst,
-          );
-          ctx.read<AuthBloc>().stream.listen((state) {
-            if (state.proUser) {
-              adsProvider.stop();
-            } else {
-              adsProvider.start();
-            }
-          });
-          if (!ctx.read<AuthBloc>().state.proUser) {
-            adsProvider.start();
-          }
-          return adsProvider;
-        },
-      ),
+      // [ad-free fork] AdsProvider 已移除，不再下载/展示广告。
       ProxyProvider<DatabaseProvider, SetRepo>(
         create: (ctx) => ctx.read<DbHelper>(),
         update: (ctx, databaseProvider, dbHelper) => ctx.read<DbHelper>(),
@@ -376,6 +388,7 @@ void main() async {
         create: (ctx) => RealtimeSpeedNotifier(
           controller: ctx.read<XController>(),
           outboundRepo: ctx.read<OutboundRepo>(),
+          prefs: ctx.read<SharedPreferences>(),
         ),
       ),
       ChangeNotifierProvider<RealmServerStatusNotifier>(
@@ -391,18 +404,24 @@ void main() async {
         ),
       ),
       Provider<MyLayout>(create: (_) => MyLayout()),
+      ChangeNotifierProvider(
+        create: (ctx) => AcceleratedUpdateDownloader(
+          fallbackDownloader: ctx.read<Downloader>(),
+          notifications: flutterLocalNotificationsPlugin,
+        ),
+      ),
       if (autoUpdateSupported)
         ChangeNotifierProvider(
           lazy: false,
           create: (ctx) {
             final a = AutoUpdateService(
               pref: pref,
-              downloadUrl: 'https://download.5vnetwork.com',
-              downloader: ctx.read<Downloader>().download,
+              downloadUrl: 'https://github.com/1939095794/VX/releases/latest/download',
+              downloader: ctx.read<AcceleratedUpdateDownloader>().download,
               currentVersion: version,
               logger: logger,
               assetName: githubAssetName,
-              repository: '5vnetwork/vx',
+              repository: '1939095794/VX',
               autoCheck: true,
               autoDownload: false,
               exitCurrentApp: () {
@@ -423,30 +442,33 @@ void main() async {
                           .setSkipCurrentVersion();
                     },
                     updateToRelease: (release) async {
-                      final ctx = rootNavigationKey.currentContext!;
-                      final messenger = ScaffoldMessenger.of(ctx);
-                      final snackBarController = messenger.showSnackBar(
-                        SnackBar(
-                          persist: true,
-                          content: Row(
-                            children: [
-                              Text(
-                                AppLocalizations.of(
-                                  ctx,
-                                )!.downloading(release.version),
-                              ),
-                              const SizedBox(width: 12),
-                              smallCircularProgressIndicator,
-                            ],
+                      final ctx = rootNavigationKey.currentContext;
+                      if (ctx == null || !ctx.mounted) {
+                        await rootNavigationKey.currentContext
+                            ?.read<AutoUpdateService>()
+                            .updateToRelease(release);
+                        return;
+                      }
+                      ScaffoldMessengerState? messenger;
+                      try {
+                        messenger = ScaffoldMessenger.of(ctx);
+                        messenger.showSnackBar(
+                          SnackBar(
+                            persist: true,
+                            content: _UpdateProgressSnackBar(version: release.version),
                           ),
-                        ),
-                      );
+                        );
+                      } catch (e) {
+                        logger.d('update progress snackbar: $e');
+                      }
                       try {
                         await ctx.read<AutoUpdateService>().updateToRelease(
                           release,
                         );
                       } finally {
-                        snackBarController.close();
+                        try {
+                          messenger?.hideCurrentSnackBar();
+                        } catch (_) {}
                       }
                     },
                   ),
@@ -923,7 +945,6 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       localizationsDelegates: const [
         ...AppLocalizations.localizationsDelegates,
         ...xv_localizations.AppLocalizations.localizationsDelegates,
-        ...ads_localizations.AppLocalizations.localizationsDelegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
     );

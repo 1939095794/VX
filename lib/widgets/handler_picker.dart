@@ -5,6 +5,7 @@ import 'package:vx/app/outbound/outbound_repo.dart';
 import 'package:vx/app/outbound/outbounds_bloc.dart';
 import 'package:vx/data/database.dart';
 import 'package:vx/utils/geoip.dart';
+import 'package:vx/widgets/cloudflare_node_badge.dart';
 
 class HandlerPicker extends StatefulWidget {
   const HandlerPicker({super.key, required this.onPick});
@@ -71,7 +72,12 @@ class _HandlerPickerState extends State<HandlerPicker> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('${handler.name}'),
+                          Row(
+                            children: [
+                              Flexible(child: Text('${handler.name}')),
+                              CloudflareNodeBadge(tag: handler.nodeTag, size: 14),
+                            ],
+                          ),
                           Text(
                             handler.displayProtocol(),
                             style: Theme.of(context).textTheme.labelSmall

@@ -27,6 +27,7 @@ import 'package:vx/app/file_transfer/file_transfer_paths.dart';
 import 'package:vx/app/home/home.dart';
 import 'package:vx/app/settings/general/language.dart';
 import 'package:vx/app/settings/general/sync.dart';
+import 'package:vx/app/settings/general/webdav.dart';
 import 'package:vx/common/common.dart';
 import 'package:vx/l10n/app_localizations.dart';
 import 'package:vx/pref_helper.dart';
@@ -102,6 +103,25 @@ class GeneralSettingPage extends StatelessWidget {
                     builder: (ctx) {
                       return const SyncPage();
                     },
+                  ),
+                );
+              },
+            ),
+            ListTile(
+              minTileHeight: 64,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              leading: const Icon(Icons.cloud_upload_outlined),
+              title: const Text(
+                'WebDAV 备份',
+                style: TextStyle(fontSize: 16),
+              ),
+              trailing: const Icon(Icons.keyboard_arrow_right_rounded),
+              onTap: () {
+                Navigator.of(context).push(
+                  CupertinoPageRoute(
+                    builder: (ctx) => const WebDavBackupPage(),
                   ),
                 );
               },
