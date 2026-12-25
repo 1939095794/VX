@@ -88,6 +88,9 @@ class _IPWidgetState extends State<IPWidget> {
       runSpacing: 10,
       spacing: 10,
       children: [
+        if (_cidrs.isEmpty && !widget.addButtonInWrap)
+          const EmptyRouteHint(),
+        // (作为 Wrap 子节点，保持左对齐避免整行居中导致提示与 + 按钮分离)
         ..._cidrs.map((cidr) {
           return WrapChild(
             shape: chipBorderRadius,
@@ -141,7 +144,11 @@ class _IPWidgetState extends State<IPWidget> {
         const Gap(10),
         widget.addButtonInWrap
             ? wrap
-            : Expanded(child: SingleChildScrollView(child: wrap)),
+            : Expanded(
+                child: _cidrs.isEmpty
+                    ? const Center(child: EmptyRouteHint())
+                    : SingleChildScrollView(child: wrap),
+              ),
         // Expanded(
         //   child: ListView.builder(
         //     itemCount: _cidrs.length,

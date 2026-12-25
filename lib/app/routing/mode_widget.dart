@@ -47,8 +47,6 @@ import 'package:vx/utils/random.dart';
 import 'package:vx/utils/ui.dart';
 import 'package:vx/widgets/form_dialog.dart';
 import 'package:vx/widgets/info_widget.dart';
-import 'package:vx/widgets/pro_icon.dart';
-import 'package:vx/widgets/pro_promotion.dart';
 
 class ModeWidget extends StatefulWidget {
   const ModeWidget({super.key, this.switchModeButton});

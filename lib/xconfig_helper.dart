@@ -59,6 +59,7 @@ import 'package:vx/data/database_provider.dart';
 import 'package:vx/l10n/app_localizations.dart';
 import 'package:vx/main.dart';
 import 'package:vx/pref_helper.dart';
+import 'package:vx/utils/cloudflare_node_optimizer.dart';
 import 'package:vx/utils/download.dart';
 import 'package:vx/utils/geodata.dart';
 import 'package:vx/utils/logger.dart';

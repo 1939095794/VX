@@ -125,7 +125,7 @@ enum DefaultRouteMode {
       ),
       DnsServerConfig(
         name: al.dnsServerProxy,
-        plainDnsServer: PlainDnsServer(addresses: ['1.1.1.1:53']),
+        dohDnsServer: DohDnsServer(url: 'https://dns.google/dns-query'),
         cacheDuration: 3600,
         // ipTags: [publicIpTag],
       ),

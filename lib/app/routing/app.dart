@@ -305,6 +305,9 @@ class _AppWidgetState extends State<AppWidget> {
                             stream: _stream,
                             builder: (context, snapshot) {
                               if (snapshot.hasData) {
+                                if (snapshot.data!.isEmpty) {
+                                  return const Center(child: EmptyRouteHint());
+                                }
                                 return ListView.builder(
                                   itemCount: snapshot.data!.length,
                                   itemBuilder: (ctx, index) {
@@ -345,6 +348,9 @@ class _AppWidgetState extends State<AppWidget> {
                         stream: _stream,
                         builder: (context, snapshot) {
                           if (snapshot.hasData) {
+                            if (snapshot.data!.isEmpty && !widget.addButtonInWrap) {
+                              return const Center(child: EmptyRouteHint());
+                            }
                             return Wrap(
                               runSpacing: 10,
                               spacing: 10,

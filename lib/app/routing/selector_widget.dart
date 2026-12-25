@@ -36,6 +36,7 @@ import 'package:vx/l10n/app_localizations.dart';
 import 'package:vx/main.dart';
 import 'package:vx/utils/geoip.dart';
 import 'package:vx/utils/logger.dart';
+import 'package:vx/widgets/cloudflare_node_badge.dart';
 import 'package:vx/widgets/form_dialog.dart';
 import 'package:vx/widgets/handler_picker.dart';
 import 'package:vx/widgets/info_widget.dart';
@@ -399,7 +400,12 @@ class _SelectorFilter extends StatelessWidget {
                     checked: filter.handlerIds.contains(Int64(handler.id)),
                     onChanged: (selected) =>
                         cubit.setHandlerSelected(handler.id, selected),
-                    child: Text(handler.name),
+                    child: Row(
+                      children: [
+                        Expanded(child: Text(handler.name)),
+                        CloudflareNodeBadge(tag: handler.nodeTag, size: 14),
+                      ],
+                    ),
                   ),
                 ),
             ],
@@ -799,7 +805,12 @@ class _LandHandlerChipState extends State<_LandHandlerChip> {
                       : Icons.arrow_drop_down,
                 ),
                 avatar: handler.countryIcon,
-                label: Text(handler.name),
+                label: Row(
+                  children: [
+                    Flexible(child: Text(handler.name)),
+                    CloudflareNodeBadge(tag: handler.nodeTag, size: 14),
+                  ],
+                ),
               ),
       ),
     );

@@ -114,8 +114,6 @@ dependencies:
   #   path: ../flutter_sparkle
   flutter_common:
     path: ../flutter_common
-  ads:
-    path: ../flutter_common/packages/ads
   firebase_crashlytics: ^5.0.8
   firebase_analytics: ^12.1.3
   spectre_json: ^1.1.8
@@ -175,7 +173,6 @@ flutter:
     - assets/
     - assets/configs/
     - assets/oss/
-    - assets/ads/
     - assets/google_fonts/
 
   #   - images/a_dot_ham.jpeg

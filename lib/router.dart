@@ -138,12 +138,6 @@ GoRoute settingRoute() {
       ),
       GoRoute(
         parentNavigatorKey: rootNavigationKey,
-        path: 'ads',
-        pageBuilder: (context, state) =>
-            const CupertinoPage(child: PromotionPage()),
-      ),
-      GoRoute(
-        parentNavigatorKey: rootNavigationKey,
         path: 'debugLog',
         pageBuilder: (context, state) =>
             const CupertinoPage(child: DebugLogPage()),
