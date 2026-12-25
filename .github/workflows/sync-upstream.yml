@@ -196,13 +196,17 @@ jobs:
           git commit -m "chore: sync upstream dmg + reapply customizations" || echo "nothing to commit"
           git push -f origin sync-dmg:dmg
 
-      - name: Trigger all build workflows
+      - name: Trigger release build workflows
         if: steps.check.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
         run: |
-          gh api repos/${{ github.repository }}/dispatches \
-            -f event_type=trigger-vx-release || true
+          set -e
+          for wf in android_apk.yml windows_both.yml linux.yml; do
+            gh api repos/${{ github.repository }}/actions/workflows/$wf/dispatches \
+              -f ref=main
+            sleep 10
+          done
 
       - name: Notify on conflict
         if: failure()
