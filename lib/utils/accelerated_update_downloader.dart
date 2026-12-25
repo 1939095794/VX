@@ -46,7 +46,7 @@ class _Mirror {
 /// 2. 把文件切成多个 Range 分片并发写入随机访问文件，
 ///    分片支持独立重试和断点续传（已完成区间写 .parts 标记文件）；
 /// 3. 持续统计滚动速度，低于阈值或连续出错时自动切换到下一个优选地址；
-/// 4. Android 前台服务常驻通知实时显示百分比/速度/节点，退到后台或锁屏仍继续下载；
+/// 4. Android 普通常驻通知 + SnackBar 实时显示百分比/速度/节点（不使用独立前台服务，避免部分机型原生崩溃）；
 /// 5. 若所有镜像都不可用，回退到 VX 原有 Downloader（直连 + 内核代理兜底）。
 class AcceleratedUpdateDownloader extends ChangeNotifier {
   static const int _chunkSize = 2 * 1024 * 1024; // 2 MiB
@@ -78,7 +78,6 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
 
   http.Client _client = http.Client();
   int _committedBytes = 0;
-  bool _foregroundStarted = false;
   String _lastNotificationText = '';
   DateTime _lastNotificationAt = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime _lastSpeedCheck = DateTime.fromMillisecondsSinceEpoch(0);
@@ -278,7 +277,7 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
     _smoothedSpeed = _currentMirror!.scoreBytesPerSec;
     _speedWindowBytes = 0;
     _lastSpeedCheck = DateTime.now();
-    await _startForeground(total, done.length, chunkCount, _currentMirror!.label);
+    await _notifyMirrorSwitch(total, done.length, chunkCount, _currentMirror!.label);
 
     final pending = <int>[
       for (var i = 0; i < chunkCount; i++)
@@ -365,7 +364,10 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
     final expected = end - start + 1;
     var chunkCounted = 0;
     for (var attempt = 0; attempt < maxRetries && !_cancelled; attempt++) {
-      final mirror = _chooseMirror(ranked, attempt);
+      // 低速切换后的新镜像优先用于后续分片；失败重试或该镜像已多次失败时再择优
+      final mirror = attempt == 0 && _currentMirror != null && _currentMirror!.failures < 3
+          ? _currentMirror!
+          : _chooseMirror(ranked, attempt);
       _currentMirror = mirror;
       try {
         final req = http.Request('GET', Uri.parse(mirror.apply(url)))
@@ -464,7 +466,8 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
         _currentMirror = next;
         _switchCount++;
         logger.w('update speed low (${(_smoothedSpeed / 1024).toStringAsFixed(1)} KiB/s), switch to ${next.label}');
-        await _startForeground(total, chunksDone, chunkCount, next.label);
+        _pushMirrorToFront(ranked, next);
+        await _notifyMirrorSwitch(total, chunksDone, chunkCount, next.label);
       }
     } else if (_currentMirror != null) {
       _currentMirror!.scoreBytesPerSec =
@@ -529,16 +532,13 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
     // VX 的 VPN 常驻服务已让进程保持前台，普通通知 + SnackBar 进度条即可可靠后台下载。
   }
 
-  Future<void> _startForeground(
+  Future<void> _notifyMirrorSwitch(
     int total,
     int chunksDone,
     int chunkCount,
     String mirrorLabel,
   ) async {
     if (!Platform.isAndroid) return;
-    if (!_foregroundStarted) {
-      await _requestAndroidPermissions();
-    }
     _progress = UpdateProgress(
       received: min(_committedBytes, total),
       total: total,
@@ -548,6 +548,13 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
     );
     notifyListeners();
     _pushNotification(_progress!);
+  }
+
+  /// 低速切换后把新镜像提到队首，让后续尚未开始的分片真正走新镜像。
+  void _pushMirrorToFront(List<_Mirror> ranked, _Mirror mirror) {
+    if (ranked.isEmpty || ranked.first == mirror) return;
+    ranked.remove(mirror);
+    ranked.insert(0, mirror);
   }
 
   void _pushNotification(UpdateProgress p) {
@@ -595,7 +602,6 @@ class AcceleratedUpdateDownloader extends ChangeNotifier {
     try {
       await notifications.cancel(id: notificationId);
     } catch (_) {}
-    _foregroundStarted = false;
     _lastNotificationText = '';
   }
 }

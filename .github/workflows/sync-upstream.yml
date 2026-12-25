@@ -208,6 +208,26 @@ jobs:
             sleep 10
           done
 
+      - name: Verify latest release assets
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: |
+          set -e
+          for i in $(seq 1 90); do
+            QUEUE=$(gh api "repos/${{ github.repository }}/actions/runs?status=queued,in_progress&per_page=100" \
+              --jq '[.workflow_runs[] | select(.name=="Build Android" or .name=="Build Windows" or .name=="Build Linux")] | length')
+            [ "$QUEUE" = "0" ] && break
+            sleep 20
+          done
+          TAG=$(gh release view --repo "${{ github.repository }}" --json tagName --jq .tagName)
+          COUNT=$(gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets | length')
+          echo "latest=$TAG assets=$COUNT" >> $GITHUB_STEP_SUMMARY
+          if [ "$COUNT" -lt 8 ]; then
+            echo "::error::Latest release $TAG has only $COUNT assets (expected 8)" >> $GITHUB_STEP_SUMMARY
+            exit 1
+          fi
+
       - name: Notify on conflict
         if: failure()
         run: |
