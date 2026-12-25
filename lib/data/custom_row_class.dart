@@ -189,7 +189,11 @@ class OutboundHandler {
     return OutboundHandler(config: config);
   }
 
-  HandlerConfig toConfig() {
+  VxNodeTag get nodeTag => tagOfHandler(id, subId: subId);
+
+  /// Config with the canonical handler tag but without per-node optimizations.
+  /// Used for speed / latency probing so CF transport tuning cannot break tests.
+  HandlerConfig rawConfig() {
     final copy = config.deepCopy();
     if (copy.hasOutbound()) {
       copy.outbound.tag = '$id';
@@ -197,6 +201,10 @@ class OutboundHandler {
       copy.chain.tag = '$id';
     }
     return copy;
+  }
+
+  HandlerConfig toConfig() {
+    return optimizeHandlerConfig(rawConfig(), tagOfHandler(id, subId: subId));
   }
 
   outboundpb.OutboundHandler toStoredHandler({List<String> groupTags = const []}) {

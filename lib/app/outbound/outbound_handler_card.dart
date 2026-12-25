@@ -24,6 +24,8 @@ import 'package:vx/app/blocs/proxy_selector/proxy_selector_bloc.dart';
 import 'package:vx/data/database.dart';
 import 'package:vx/l10n/app_localizations.dart';
 import 'package:vx/theme.dart';
+import 'package:vx/utils/cloudflare_node_optimizer.dart';
+import 'package:vx/widgets/cloudflare_node_badge.dart';
 
 /// A modern card widget for displaying OutboundHandler in grid view
 class OutboundHandlerCard extends StatelessWidget {
@@ -153,26 +155,41 @@ class OutboundHandlerCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          AutoSizeText(
-                            handler.name,
-                            maxLines: 2,
-                            minFontSize: 10,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: isMultiSelected
-                                  ? theme.colorScheme.primary
-                                  : isRoutingSelected
-                                  ? XBlue
-                                  : theme.colorScheme.onSurface,
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: AutoSizeText(
+                                  handler.name,
+                                  maxLines: 1,
+                                  presetFontSizes: const [14, 12, 10],
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: isMultiSelected
+                                        ? theme.colorScheme.primary
+                                        : isRoutingSelected
+                                        ? XBlue
+                                        : theme.colorScheme.onSurface,
+                                  ),
+                                ),
+                              ),
+                              CloudflareNodeBadge(tag: handler.nodeTag),
+                            ],
                           ),
                           const Gap(2),
-                          Text(
-                            handler.displayProtocol(),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.outline,
-                              fontSize: 11,
-                            ),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  handler.displayProtocol(),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.outline,
+                                    fontSize: 11,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),

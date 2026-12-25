@@ -15,7 +15,6 @@
 
 import 'dart:io';
 
-import 'package:ads/ad.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/cupertino.dart';
 import "package:flutter/material.dart";
@@ -27,7 +26,6 @@ import 'package:vx/app/x_controller.dart';
 import 'package:vx/pref_helper.dart';
 import 'package:vx/utils/qr.dart';
 import 'package:vx/app/outbound/add.dart';
-import 'package:vx/auth/auth_bloc.dart';
 import 'package:vx/l10n/app_localizations.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
@@ -41,8 +39,6 @@ import 'package:vx/common/common.dart';
 import 'package:vx/common/share_link_query_extra.dart';
 import 'package:vx/data/database.dart';
 import 'package:vx/utils/logger.dart';
-import 'package:vx/widgets/pro_icon.dart';
-import 'package:vx/widgets/pro_promotion.dart';
 
 class SubscriptionPage extends StatefulWidget {
   const SubscriptionPage({super.key});
@@ -137,7 +133,6 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         if (!snap.hasData) {
           return const SizedBox();
         }
-        final showAd = !ctx.watch<AuthBloc>().state.proUser;
         snap.data!.sort((a, b) => a.placeOnTop ? -1 : 1);
         return Material(
           child: CustomScrollView(
@@ -180,7 +175,6 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                   },
                 ),
               ),
-              if (showAd) const Ads(),
               const SliverToBoxAdapter(child: SizedBox(height: 80)),
               // if (showAd)
               //   SliverToBoxAdapter(

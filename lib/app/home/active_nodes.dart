@@ -620,7 +620,18 @@ class _NodeListItemState extends State<_NodeListItem> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AutoSizeText(handler.name, minFontSize: 10, maxLines: 1),
+                Row(
+                  children: [
+                    Expanded(
+                      child: AutoSizeText(
+                        handler.name,
+                        minFontSize: 10,
+                        maxLines: 1,
+                      ),
+                    ),
+                    CloudflareNodeBadge(tag: handler.nodeTag, size: 14),
+                  ],
+                ),
                 Text(
                   handler.displayProtocol(),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(

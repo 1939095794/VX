@@ -26,6 +26,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tm/protos/app/api/api.pbgrpc.dart';
 import 'package:tm/protos/vx/outbound/outbound.pb.dart' hide OutboundHandler;
 import 'package:tm/protos/vx/proxy/freedom/freedom.pb.dart';
+import 'package:tm/protos/vx/proxy/vless/vless.pb.dart';
 import 'package:tm/protos/vx/transport/dlhelper.pb.dart';
 import 'package:tm/protos/vx/transport/transport.pb.dart';
 import 'package:tm/tm.dart';
@@ -176,6 +177,7 @@ class AutoSubscriptionUpdater with ChangeNotifier {
           logger.d("key: $key, config: ${config.tag}");
           final existing = existingByFingerprint[key];
           final nextConfig = OutboundHandlerConfig()..mergeFromMessage(config);
+          _applyXhttpPaddingObfsCompat(nextConfig);
           if (existing != null && existing.config.hasOutbound()) {
             logger.d(
               "replace handler ${existing.config.outbound.tag} with ${config.tag}",
@@ -249,6 +251,27 @@ class AutoSubscriptionUpdater with ChangeNotifier {
       transportBytes,
       protocolBytes,
     ).toString();
+  }
+
+  /// V2rayNG/Xray use the `extra` query parameter of XHTTP share links to send
+  /// edgetunnel's obfuscated padding header. VX's Go core ignores `extra`, so
+  /// without that marker header edgetunnel classifies the POST as gRPC and drops it.
+  /// Populate the same marker header from the VLESS UUID for subscription nodes.
+  static void _applyXhttpPaddingObfsCompat(OutboundHandlerConfig config) {
+    if (!config.hasTransport() || !config.transport.hasSplithttp()) return;
+    final uuid = config.hasProtocol() &&
+            config.protocol.typeUrl ==
+                'type.googleapis.com/vx.proxy.vless.VlessClientConfig'
+        ? VlessClientConfig.fromBuffer(config.protocol.value).id
+        : '';
+    if (uuid.length < 31) return;
+    final headerName = uuid.substring(1, 7);
+    final queryKey = '_${uuid.substring(25, 31)}';
+    final splithttp = config.transport.splithttp;
+    if (!splithttp.headers.containsKey(headerName)) {
+      splithttp.headers[headerName] =
+          'https://x.invalid/?${queryKey}=${'X' * 200}';
+    }
   }
 
   /// Prefer recently confirmed-usable nodes; [usable]/ok`) can be stale.

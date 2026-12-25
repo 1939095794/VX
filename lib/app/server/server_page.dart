@@ -15,7 +15,6 @@
 
 import 'dart:async';
 
-import 'package:ads/ad.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -28,12 +27,10 @@ import 'package:vx/app/server/add_server.dart';
 import 'package:vx/app/server/server_detail.dart';
 import 'package:vx/app/server/server_status.dart';
 import 'package:vx/app/server/ssh_keys_screen.dart';
-import 'package:vx/auth/auth_bloc.dart';
 import 'package:vx/common/common.dart';
 import 'package:vx/data/database.dart';
 import 'package:vx/data/database_provider.dart';
 import 'package:vx/utils/logger.dart';
-import 'package:vx/widgets/pro_promotion.dart';
 import '../../main.dart';
 import 'package:vx/l10n/app_localizations.dart';
 import 'package:vector_graphics/vector_graphics.dart';
@@ -261,7 +258,6 @@ class _ServersState extends State<Servers> {
                       ),
                     ),
                     const SliverToBoxAdapter(child: SizedBox(height: 10)),
-                    if (!context.watch<AuthBloc>().state.proUser) const Ads(),
                     const SliverToBoxAdapter(child: SizedBox(height: 70)),
                   ],
                 );
